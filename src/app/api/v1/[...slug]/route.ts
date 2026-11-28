@@ -8,10 +8,27 @@ import {
 } from "@/lib/curriculumData";
 import { generateExamPaper } from "@/lib/examGenerator";
 import { radarFor } from "@/lib/radarTopics";
-import { aiEnabled, geminiJSON, rateLimited, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
+import { track as trackServer } from "@vercel/analytics/server";
+import { aiEnabled, aiJSON, rateLimited, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
+
+/** "groq:llama-3.3-70b" -> "groq"; Gemini engines are bare model names. */
+function providerOf(engine: string) {
+  if (engine.includes(":")) return engine.split(":")[0];
+  if (engine.startsWith("gemini")) return "gemini";
+  return engine;
+}
+
+/** Counts which AI platform answered (anonymous: no question text, no device id). */
+async function logAiUse(kind: "guru" | "practice", engine: string, error = "") {
+  const provider = engine === "failed" ? "failed" : providerOf(engine);
+  console.log(`[ai-usage] ${JSON.stringify({ kind, provider, model: engine, error: error.slice(0, 40) })}`);
+  try {
+    await trackServer("ai_answer", { kind, provider, model: engine.slice(0, 60) });
+  } catch {}
+}
 
 function clientIp(req: NextRequest) {
   return (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
@@ -575,15 +592,17 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const profile = String(body.learner_profile || "").slice(0, 1200);
     const context = `Student: Class ${grade}, ${board} board.\nLearner profile: ${profile || "none yet"}`;
     try {
-      const answer = await geminiJSON<any>({
+      const { data: answer, engine } = await aiJSON<any>({
         system: `${GURU_SYSTEM}\n\n${context}`,
         turns: [...history, { role: "user", text: message }],
         schema: GURU_SCHEMA,
         temperature: 0.35,
       });
-      return NextResponse.json({ ...answer, source: "ai" });
+      await logAiUse("guru", engine);
+      return NextResponse.json({ ...answer, source: "ai", engine: providerOf(engine) });
     } catch (e: any) {
       const msg = String(e?.message || "");
+      await logAiUse("guru", "failed", msg);
       return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
     }
   }
@@ -599,7 +618,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const chapter = String(body.chapter || "").slice(0, 100);
     const count = Math.min(Math.max(Number(body.count) || 5, 1), 8);
     try {
-      const out = await geminiJSON<{ questions: any[] }>({
+      const { data: out, engine } = await aiJSON<{ questions: any[] }>({
         system:
           "You write accurate multiple-choice questions for Pakistani Matric students (Sindh Textbook Board syllabus, BSEK/AKU-EB). " +
           "Every question must have exactly one correct option, plausible distractors based on real student mistakes, and correct facts, values and SI units. " +
@@ -636,9 +655,11 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
           trap_note: q.trap,
           is_ai: true,
         }));
+      await logAiUse("practice", engine);
       return NextResponse.json(questions);
     } catch (e: any) {
       const msg = String(e?.message || "");
+      await logAiUse("practice", "failed", msg);
       return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
     }
   }
