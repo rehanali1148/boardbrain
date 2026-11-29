@@ -397,7 +397,7 @@ export default function SocraticUstadPage() {
                         <div className="p-3 bg-slate-950/60 border border-amber-500/30 rounded-xl space-y-2">
                           <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1">
                             <BookOpen className="w-3.5 h-3.5" />
-                            <span>Asked in the Karachi Board (real past papers)</span>
+                            <span>{m.pastSources.every((s) => s.model) ? "In the Karachi Board model paper" : "Asked in the Karachi Board (real past papers)"}</span>
                           </span>
                           {m.pastSources.map((s, si) => (
                             <div key={si} className="text-[11px] text-slate-300 leading-snug">

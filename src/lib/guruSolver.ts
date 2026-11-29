@@ -29,7 +29,7 @@ export function normaliseNumbers(text: string): string {
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (s) => "^" + s.split("").map((c) => SUPERSCRIPT[c]).join(""))
     .replace(/−|–/g, "-")
     .replace(/[µμ]/g, "u")
-    .replace(/Ω/g, " ohm");
+    .replace(/[ΩΏ]/g, " ohm");
 }
 
 interface Qty { kind: Kind; value: number; raw: string }
@@ -65,10 +65,13 @@ export function extractQuantities(text: string): Qty[] {
     [/^(V|volt|volts)\b/, "voltage", 1],
     [/^(mA)\b/, "current", 0.001],
     [/^(A|amp|amps|ampere|amperes)\b/, "current", 1],
-    [/^(k\s?ohm|kohm)\b/, "resistance", 1000],
+    [/^([kK]\s?ohm|kohm)\b/, "resistance", 1000],
     [/^(ohm|ohms)\b/, "resistance", 1],
     [/^(uC|microcoulomb)/, "charge", 1e-6],
     [/^(uF|microfarad)/, "capacitance", 1e-6],
+    [/^(uA|microampere)/, "current", 1e-6],
+    [/^(mg|milligram|milligrams)\b/, "mass", 1e-6],
+    [/^(year|years)\b/, "time", 365.25 * 86400],
     [/^(pF)\b/, "capacitance", 1e-12],
     [/^(nm|nanometre|nanometer)\b/, "length", 1e-9],
     [/^(°\s*C|degree celsius|degrees celsius)/, "temperature", 1],
@@ -268,6 +271,19 @@ function solveBoard(raw: string, roman: boolean): GuruCard | null {
       return card("Energy from mass (E = mc²)", [`m = ${fmt(mass.value)} kg`, "c = 3 × 10⁸ m/s"], "energy (E)", "E = m c²", [`E = ${fmt(mass.value)} × (3 × 10⁸)²`, `E = ${fmt(Ev)} J`], `E = ${fmt(Ev)} J`, "J (joule)",
         "Convert grams to kg before squaring c.", "How much mass gives 9 × 10¹⁶ J?", "Mass × c ka square.", roman);
     }
+  }
+  // Time for a sample to decay from one amount to another: t = (number of half-lives) × T½
+  if (has(s, "half-life", "half life") && masses.length >= 2 && times.length === 1 && has(s, "how long", "time", "kitna waqt")) {
+    const unitName = times[0].raw.split(" ").pop() || "s";
+    const T = parseFloat(times[0].raw);
+    const m0 = Math.max(masses[0].value, masses[1].value), m = Math.min(masses[0].value, masses[1].value);
+    const n = Math.log2(m0 / m), t = n * T;
+    const show = (x: number) => fmt(x * (masses[0].raw.includes("mg") ? 1e6 : 1000));
+    const mu = masses[0].raw.includes("mg") ? "mg" : "g";
+    return card("Time for radioactive decay", [`Starting amount = ${show(m0)} ${mu}`, `Amount left = ${show(m)} ${mu}`, `Half-life = ${fmt(T)} ${unitName}`], "time taken (t)",
+      "Amount left = starting amount × (½)ⁿ  →  n = number of half-lives ;  t = n × half-life",
+      [`${show(m0)} → ${Array.from({ length: Math.round(n) }, (_, i) => show(m0 / Math.pow(2, i + 1))).join(" → ")} ${mu}`, `n = ${fmt(n)} half-lives`, `t = ${fmt(n)} × ${fmt(T)} = ${fmt(t)} ${unitName}`],
+      `t = ${fmt(t)} ${unitName}`, unitName, "Halve the amount step by step and count the steps: each step is one half-life.", "How much would be left after one more half-life?", "Aadha karte jao aur ginte jao kitni baar.", roman);
   }
   if (has(s, "half-life", "half life") && times.length >= 2) {
     const T = times[0].value, t = times[1].value;
@@ -546,7 +562,40 @@ function solveBoard(raw: string, roman: boolean): GuruCard | null {
     }
   }
 
+  // Force on a charge in an electric field: F = qE ("5 N/C" is a field, not a force)
+  const fieldE = u.match(new RegExp(N_RE + String.raw`\s*N\s*\/\s*C\b`));
+  if (fieldE && Q && has(s, "field", "force")) {
+    const E = num(fieldE[1]), F = Q.value * E;
+    return card("Force on a charge in an electric field", [`q = ${fmt(Q.value)} C`, `E = ${fmt(E)} N/C`], "force (F)", "E = F / q  →  F = q E", [`F = ${fmt(Q.value)} × ${fmt(E)} = ${fmt(F)} N`], `F = ${fmt(F)} N`, "N",
+      "Electric field intensity is the force on each coulomb of charge. 1 µC = 10⁻⁶ C.", "What field would put a force of 1 N on this charge?", "Charge × field.", roman);
+  }
+
+  // Mirror/lens where the IMAGE distance is given and the object distance is asked
+  const imgBehind = s.match(/image[^.]*?(\d+(?:\.\d+)?)\s*cm\s*(?:behind|virtual)/);
+  const fCm = s.match(/focal length (?:of )?(\d+(?:\.\d+)?)\s*cm/);
+  if (imgBehind && fCm && has(s, "mirror", "lens") && has(s, "distance", "where")) {
+    const concaveMirror = has(s, "concave mirror"), convexLens = has(s, "convex lens");
+    const f = parseFloat(fCm[1]) * (concaveMirror || convexLens ? 1 : -1), q = -parseFloat(imgBehind[1]); // virtual image: q negative
+    const p = 1 / (1 / f - 1 / q);
+    return card("Object distance from a virtual image", [`f = ${fmt(f)} cm`, `q = ${fmt(q)} cm (virtual image, so negative)`], "object distance (p)", "1/f = 1/p + 1/q  →  1/p = 1/f − 1/q",
+      [`1/p = 1/${fmt(f)} − 1/(${fmt(q)}) = 1/${fmt(f)} + 1/${fmt(-q)}`, `p = ${fmt(p)} cm`], `p = ${fmt(p)} cm`, "cm",
+      "An image 'behind' a mirror is virtual: give q a minus sign. A concave mirror forms one only when the object is inside f.", "Is the image magnified? Find m = |q/p|.", "Virtual image ka q minus mein lo.", roman);
+  }
+
   // ---------- Chemistry ----------
+  // Protons and neutrons from a nuclide symbol such as ₃Li⁷ (Z below, A above)
+  const nuclide = u.match(/([₀-₉]+|\b\d{1,3})\s*([A-Z][a-z]?)\s*\^(\d{1,3})\b/);
+  if (nuclide && has(s, "proton") && has(s, "neutron")) {
+    const Z = parseInt(nuclide[1].replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080)), 10), A = parseInt(nuclide[3], 10);
+    return card(`Protons and neutrons in ${nuclide[2]}-${A}`, [`Atomic number Z = ${Z}`, `Mass number A = ${A}`], "number of protons and neutrons", "protons = Z ;  neutrons = A − Z",
+      [`protons = ${Z}`, `neutrons = ${A} − ${Z} = ${A - Z}`], `${Z} protons, ${A - Z} neutrons`, "no unit", "The lower number is Z (protons); the upper number is A (protons + neutrons).", "How many electrons does a neutral atom of it have?", "Neeche wala Z, upar wala A; neutrons = A − Z.", roman);
+  }
+  const hIon = u.match(new RegExp(String.raw`\[H\+?\]\s*(?:=|is)?\s*` + N_RE));
+  if (hIon && has(s, "ph") && !/\bph of\s*\d/.test(s)) {
+    const h = num(hIon[1]), ph = -Math.log10(h);
+    return card("pH from [H⁺]", [`[H⁺] = ${fmt(h)} mol dm⁻³`], "pH", "pH = −log[H⁺]", [`pH = −log(${fmt(h)}) = ${fmt(ph)}`], `pH = ${fmt(ph)}`, "no unit",
+      "For [H⁺] = 1 × 10⁻ⁿ the pH is simply n.", "What is the pOH?", "[H⁺] ka −log lo.", roman);
+  }
   const atomic = u.match(/[Aa]tomic mass of ([A-Z][a-z]?)\s*=\s*(\d+(?:\.\d+)?)/);
   if (atomic && mass && has(s, "atoms")) {
     const Ar = parseFloat(atomic[2]), grams = mass.value * 1000, n = grams / Ar, N = n * 6.022e23;

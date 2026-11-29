@@ -17,6 +17,8 @@ export interface PastSource {
   years: number[];
   /** For MCQs: the correct option's text */
   answer?: string;
+  /** From an official BSEK model paper (a sample, not an exam): `years` is then the model paper's year */
+  model?: boolean;
   score: number;
 }
 
@@ -92,14 +94,15 @@ export function retrievePast(question: string, opts: { grade?: number; subject?:
   const out: PastSource[] = [];
   for (const { q, score } of scored) {
     if (score < top * 0.45) break;
-    const twin = out.find((s) => s.subject === q.subject && s.chapter === q.chapter && sameWording(s.text, q.text));
+    // A model paper is never merged into real exam years (or the other way round)
+    const twin = out.find((s) => !!s.model === (q.kind === "model") && s.subject === q.subject && s.chapter === q.chapter && sameWording(s.text, q.text));
     if (twin) {
       if (!twin.years.includes(q.year)) twin.years.push(q.year);
       continue;
     }
     if (out.length >= (opts.k ?? 4)) continue; // keep scanning only to merge years into what we have
     const answer = q.answer && q.options ? q.options["ABCD".indexOf(q.answer)] : undefined;
-    out.push({ text: q.text, subject: q.subject, paperGrade: q.paperGrade, section: q.section, chapter: q.chapter, years: [q.year], answer, score: Math.round(score * 10) / 10 });
+    out.push({ text: q.text, subject: q.subject, paperGrade: q.paperGrade, section: q.section, chapter: q.chapter, years: [q.year], answer, ...(q.kind === "model" ? { model: true } : {}), score: Math.round(score * 10) / 10 });
   }
   for (const s of out) s.years.sort((a, b) => a - b);
   return out;
@@ -113,17 +116,19 @@ export function sourcesForPrompt(sources: PastSource[]): string {
   const lines = sources.map((s, i) => {
     const kind = s.section === "A" ? "MCQ" : s.section === "B" ? "short question" : "long question";
     const ans = s.answer ? ` (correct option: ${s.answer})` : "";
-    return `[${i + 1}] BSEK Class ${s.paperGrade} ${s.subject}, ${kind}, asked in ${s.years.join(", ")}, chapter "${s.chapter}": ${s.text}${ans}`;
+    const where = s.model ? `from the official BSEK MODEL paper ${s.years.join(", ")} (a sample paper, not an exam)` : `asked in ${s.years.join(", ")}`;
+    return `[${i + 1}] BSEK Class ${s.paperGrade} ${s.subject}, ${kind}, ${where}, chapter "${s.chapter}": ${s.text}${ans}`;
   });
   return (
-    "Related real BSEK past-paper questions (typed from the original papers):\n" +
+    "Related BSEK questions (typed from the original papers):\n" +
     lines.join("\n") +
-    "\nUse them to match the board's wording and what examiners ask. If you mention past-paper years, use ONLY the years listed here. " +
+    "\nUse them to match the board's wording and what examiners ask. If you mention past-paper years, use ONLY the years listed here as 'asked in'. " +
+    "Never call a model-paper question an exam question. " +
     "If a listed question is not really about the student's question, ignore it."
   );
 }
 
-/** Short label for a source chip: "BSEK Class 10 Physics · 2016, 2019". */
-export function sourceLabel(s: Pick<PastSource, "paperGrade" | "subject" | "years">) {
-  return `BSEK Class ${s.paperGrade} ${s.subject} · ${s.years.join(", ")}`;
+/** Short label for a source chip: "BSEK Class 10 Physics · 2016, 2019" or "BSEK Model Paper 2023 · Class 10 Physics". */
+export function sourceLabel(s: Pick<PastSource, "paperGrade" | "subject" | "years" | "model">) {
+  return s.model ? `BSEK Model Paper ${s.years.join(", ")} · Class ${s.paperGrade} ${s.subject}` : `BSEK Class ${s.paperGrade} ${s.subject} · ${s.years.join(", ")}`;
 }

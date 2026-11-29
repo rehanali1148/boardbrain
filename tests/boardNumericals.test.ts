@@ -123,6 +123,14 @@ const BOARD: [string, number[]][] = [
   ["Calculate the percentage concentration (m/m)", [12]],
   ["A solution of HCl has a pH of 2.3", [11.7, 5.012e-3]],
   ["Find the pH, pOH, [OH⁻] and [H⁺] of a 2.46 × 10⁻⁹ M KOH solution", [8.609, 5.391]],
+  // ---- Official BSEK model paper 2023 (Class 10)
+  ["How long will it take for 36.0 mg of Ra-226 to decay to 4.5 mg", [4800]],
+  ["Define atomic mass. Also find the number of protons and neutrons in lithium", [3, 4]],
+  ["How much voltage will be dropped across a 50 kΩ resistance", [15]],
+  ["Calculate the force acting on a charge of 3 µC", [1.5e-5]],
+  ["What is the frequency of 193 nm ultraviolet radiation", [1.554e15]],
+  ["An image of a specimen appears to be 11.5 cm behind a concave mirror", [6.21]],
+  ["The hydrogen ion concentration [H+] is 1 × 10⁻⁸", [8]],
 ];
 
 for (const [start, expected] of BOARD) {

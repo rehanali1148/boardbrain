@@ -27,6 +27,8 @@ export interface PastQuestion {
   options?: string[]; // A-D for MCQs
   answer?: "A" | "B" | "C" | "D";
   marks?: number;
+  /** "model" = an official BSEK MODEL paper (a sample of the pattern), not a real annual exam. */
+  kind?: "model";
 }
 
 const L = ["A", "B", "C", "D"] as const;
@@ -1159,27 +1161,96 @@ BI9(2010, "xiii", DIV, "Amoeba belongs to the phylum:", ["Protozoa", "Arthropoda
 BI9(2010, "xiv", TRANS, "The tissue that conducts water and salts in plants is the:", ["Xylem", "Phloem", "Cambium", "Pith"], "A");
 BI9(2010, "xv", DIV, "Which is not a cold-blooded animal?", ["Fish", "Cat", "Frog", "Snake"], "B");
 
+// ======================= OFFICIAL BSEK MODEL PAPERS =======================
+// "New Model Question Papers for S.S.C. (Annual) Examinations 2023, Class X (Science Group)", published by BSEK
+// (bsek.edu.pk/uploads/p2.pdf). Model papers show the pattern; they are NOT annual exams, so they never count as
+// "asked in <year>". Their Section A only says "12 MCQs will be given from the whole syllabus" (no MCQs printed).
+// Obvious typos in the source are corrected (e.g. "Latium" -> Lithium, "Dihydrid" -> Dihybrid).
+function MODEL(paperGrade: number, subject: string, year: number, section: "B" | "C", qno: string, chapter: string, text: string) {
+  qs.push({ id: `BSEK-MODEL-${paperGrade}-${subject.slice(0, 3).toUpperCase()}-${year}-${section}-${qno}`, board: "BSEK", paperGrade, topicGrade: paperGrade, subject, year, section, qno, chapter, text, marks: section === "B" ? 3 : 6, kind: "model" });
+}
+const MP = (sec: "B" | "C", qno: string, ch: string, t: string) => MODEL(10, "Physics", 2023, sec, qno, ch, t);
+MP("B", "2", SHM, "What is a wave front? Write its two types.");
+MP("B", "3", SOUND, "Write down three differences between sound and noise.");
+MP("B", "4", EMW, "What are radio waves? How are radio waves produced? Write one use in telecommunication.");
+MP("B", "5", NUC, "Why does a proton have a positive charge?");
+MP("B", "6", EM, "Write down any three daily-life applications of a transformer.");
+MP("B", "7", ICT, "What do you mean by a storage device? Name any two storage devices.");
+MP("B", "8", NUC, "How long will it take for 36.0 mg of Ra-226 to decay to 4.5 mg? The half-life of the isotope is 1600 years.");
+MP("B", "9", NUC, "Define atomic mass. Also find the number of protons and neutrons in lithium (₃Li⁷).");
+MP("B", "10", CUR, "How much voltage will be dropped across a 50 kΩ resistance whose current is 300 µA?");
+MP("B", "11", EST, "Calculate the force acting on a charge of 3 µC when the electric field intensity is 5 N/C.");
+MP("B", "12", EMW, "What is the frequency of 193 nm ultraviolet radiation used in laser eye surgery?");
+MP("B", "13", OPT, "An image of a specimen appears to be 11.5 cm behind a concave mirror with a focal length of 13.5 cm. Find the specimen's distance from the mirror.");
+MP("C", "14", ELN, "What is a cathode ray oscilloscope (CRO)? Describe its basic principle and working with a diagram.");
+MP("C", "15", SOUND, "What is ultrasound? Explain two applications of ultrasound that are used in hospitals.");
+MP("C", "16", OPT, "Describe the construction and working of a projector with the help of a ray diagram.");
+MP("C", "17", NUC, "Describe Rutherford's experiment for the separation of radioactive rays.");
+MP("C", "18", EM, "Describe the turning effect on a current-carrying coil in a magnetic field, with a diagram.");
+MP("C", "19", CUR, "What is electric power? Derive and explain power dissipation in a resistor (derive P = V²/R).");
+
+const MC = (sec: "B" | "C", qno: string, ch: string, t: string) => MODEL(10, "Chemistry", 2023, sec, qno, ch, t);
+MC("B", "2", ENVC, "Narrate three differences between the troposphere and the stratosphere.");
+MC("B", "3", EQ, "Write down the equilibrium constant expression (Kc) for the following balanced reversible reactions: (i) N₂ + 2O₂ ⇌ 2NO₂ (ii) H₂ + I₂ ⇌ 2HI (iii) CO₂ + H₂ ⇌ CO + H₂O");
+MC("B", "4", ABS, "The hydrogen ion concentration [H+] is 1 × 10⁻⁸ mol dm⁻³. What is the pH of the solution?");
+MC("B", "5", ORG, "Identify the functional groups in the following compounds: (i) CH₃–CHO (ii) CH₃–CH₂–OH (iii) C₃H₇–COOH");
+MC("B", "6", ABS, "Define three types of salts with two examples each.");
+MC("B", "7", WATER, "Indicate any three very common water-borne diseases.");
+MC("B", "8", ANAL, "Define the terms: analytical chemistry, qualitative analysis, quantitative analysis.");
+MC("B", "9", ABS, "Complete the following neutralization reactions between acids and bases: (i) KOH + HNO₃ → ___ + ___ (ii) NaOH + HCl → ___ + ___ (iii) Ca(OH)₂ + H₂SO₄ → ___ + ___");
+MC("B", "10", BIOC, "Write any three significant uses of carbohydrates.");
+MC("B", "11", IND, "Briefly describe any three beneficial impacts of the pharmaceutical industry on human society.");
+MC("B", "12", ORG, "Write down three characteristics of organic compounds.");
+MC("B", "13", ORG, "Give reasons: (i) Why are silicon compounds fewer than carbon compounds? (ii) Why is pure water considered a weak electrolyte?");
+MC("C", "14", BIOC, "What are lipids? Write five differences between fats and oils.");
+MC("C", "15", IND, "Describe the process of saponification with the help of a flow-sheet diagram.");
+MC("C", "16", ENVC, "What is ozone? How does ozone depletion occur by chlorofluorocarbons (CFCs)? Also mention some adverse impacts of it.");
+MC("C", "17", ANAL, "Describe gas chromatography with a diagram. Also write two uses of gas chromatography.");
+MC("C", "18", EQ, "Define equilibrium. State the law of mass action and derive an expression for the equilibrium constant.");
+MC("C", "19", WATER, "What are soft water and hard water? Describe different methods of removing temporary and permanent hardness.");
+
+const MB = (sec: "B" | "C", qno: string, ch: string, t: string) => MODEL(10, "Biology", 2023, sec, qno, ch, t);
+MB("B", "2", GAS, "State three differences between inspiration and expiration.");
+MB("B", "3", HOMEO, "Define homeostasis. What are the excretory organs in man?");
+MB("B", "4", COORD, "Define the following: (i) myopia (ii) colour blindness (iii) hyperopia.");
+MB("B", "5", HOMEO, "Draw a labelled diagram of a nephron.");
+MB("B", "6", SUP, "Write any three differences between cartilage and bone.");
+MB("B", "7", SUP, "Name and define the common types of arthritis.");
+MB("B", "8", REPRO, "Define spermatogenesis and oogenesis.");
+MB("B", "9", ENVB, "Write three characteristics of a chemical (biogeochemical) cycle.");
+MB("B", "10", COORD, "Define the feedback control mechanism of hormonal secretion.");
+MB("B", "11", REPRO, "Draw a neat and labelled diagram of the reproductive organs of a rabbit.");
+MB("B", "12", INHER, "With the help of a checkerboard, express the expected ratio in a dihybrid cross.");
+MB("B", "13", GAS, "Write about the artificial ventilator.");
+MB("C", "14", REPRO, "Draw a neat and labelled diagram of the stages of fruit formation.");
+MB("C", "15", COORD, "Describe the structure of the human brain.");
+MB("C", "16", INHER, "Describe the theory of natural selection (Darwinism).");
+MB("C", "17", ENVB, "Describe the ecological pyramid and its types.");
+MB("C", "18", BIOTEC, "Define biotechnology. Describe the scope and importance of biotechnology.");
+MB("C", "19", ENVB, "Describe the nitrogen cycle as a biogeochemical cycle.");
+
 export const PAST_QUESTIONS: PastQuestion[] = qs;
 
-/** Which papers are in the bank: [{paperGrade, subject, years:[…]}] */
+/** Which papers are in the bank: [{paperGrade, subject, years:[…] (annual exams), models:[…] (BSEK model papers)}] */
 export function pastPaperIndex() {
-  const map = new Map<string, Set<number>>();
+  const map = new Map<string, { years: Set<number>; models: Set<number> }>();
   qs.forEach((q) => {
     const k = `${q.paperGrade}|${q.subject}`;
-    if (!map.has(k)) map.set(k, new Set());
-    map.get(k)!.add(q.year);
+    if (!map.has(k)) map.set(k, { years: new Set(), models: new Set() });
+    (q.kind === "model" ? map.get(k)!.models : map.get(k)!.years).add(q.year);
   });
   return Array.from(map.entries()).map(([k, s]) => {
     const [g, subject] = k.split("|");
-    return { paperGrade: Number(g), subject, years: Array.from(s).sort((a, b) => b - a) };
+    const desc = (x: Set<number>) => Array.from(x).sort((a, b) => b - a);
+    return { paperGrade: Number(g), subject, years: desc(s.years), models: desc(s.models) };
   });
 }
 
-/** Years in which a chapter was examined (for the Topic Radar). */
+/** Years in which a chapter was examined in a real annual paper (for the Topic Radar; model papers do not count). */
 export function yearsForChapter(subject: string, chapter: string): number[] {
   const ys = new Set<number>();
   qs.forEach((q) => {
-    if (q.subject.toLowerCase() === subject.toLowerCase() && q.chapter.toLowerCase() === chapter.toLowerCase()) ys.add(q.year);
+    if (q.kind !== "model" && q.subject.toLowerCase() === subject.toLowerCase() && q.chapter.toLowerCase() === chapter.toLowerCase()) ys.add(q.year);
   });
   return Array.from(ys).sort((a, b) => a - b);
 }

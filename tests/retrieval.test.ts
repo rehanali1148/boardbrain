@@ -35,6 +35,33 @@ test("past papers: English and Roman Urdu topic questions", () => {
   }
 });
 
+test("model papers: shown as 'BSEK Model Paper', never merged into real exam years", async () => {
+  const { sourceLabel, sourcesForPrompt } = await import("../src/lib/pastRetrieval");
+  const { yearsForChapter, pastPaperIndex, PAST_QUESTIONS } = await import("../src/lib/pastPapers");
+  // A question only the model paper has
+  const r = past("How does a radio wave get produced and its use in telecommunication");
+  const m = r.find((s) => s.model);
+  assert.ok(m, "the model-paper question should be found");
+  assert.match(sourceLabel(m!), /^BSEK Model Paper 2023/);
+  assert.match(sourcesForPrompt([m!]), /MODEL paper 2023 \(a sample paper, not an exam\)/);
+  assert.doesNotMatch(sourcesForPrompt([m!]), /asked in 2023/);
+  // Real-exam sources never pick up the model year by merging
+  for (const q of ["What is a transformer", "Describe Gas Chromatography", "law of mass action equilibrium constant", "nitrogen cycle"]) {
+    for (const s of past(q)) if (!s.model) {
+      const realYears = PAST_QUESTIONS.filter((x) => x.kind !== "model" && x.subject === s.subject).map((x) => x.year);
+      for (const y of s.years) assert.ok(realYears.includes(y), `${q}: year ${y} is not a real exam year`);
+    }
+  }
+  // The radar counts only real exams; the index lists the model separately
+  const radioYears = yearsForChapter("Physics", "Electromagnetic Spectrum");
+  const realRadio = new Set(PAST_QUESTIONS.filter((x) => x.kind !== "model" && x.chapter === "Electromagnetic Spectrum").map((x) => x.year));
+  assert.deepEqual(radioYears, Array.from(realRadio).sort((a, b) => a - b));
+  const phy10 = pastPaperIndex().find((p) => p.paperGrade === 10 && p.subject === "Physics")!;
+  assert.deepEqual(phy10.models, [2023]);
+  const chem10 = pastPaperIndex().find((p) => p.paperGrade === 10 && p.subject === "Chemistry")!;
+  assert.ok(chem10.years.includes(2023) && chem10.models.includes(2023), "real 2023 exam and 2023 model paper are both listed, separately");
+});
+
 test("past papers: chit-chat and topics not in the papers find nothing", () => {
   for (const q of ["hello how are you", "Le Chatelier's principle", "mujhe batao ke ye wala sawal kaise hal karun"]) {
     assert.deepEqual(past(q), [], `should find nothing for: ${q}`);

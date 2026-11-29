@@ -18,6 +18,7 @@ export default function PastPapersPage() {
   const [showAnswers, setShowAnswers] = useState(false);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [openSolution, setOpenSolution] = useState<Record<string, boolean>>({});
+  const [isModel, setIsModel] = useState(false);
 
   useEffect(() => {
     if (user?.class_grade) setGrade(user.class_grade);
@@ -26,9 +27,14 @@ export default function PastPapersPage() {
   const available = index.filter((p) => p.paperGrade === grade);
   const current = available.find((p) => p.subject === subject) || available[0];
   const years = current?.years || [];
-  const activeYear = year && years.includes(year) ? year : years[0];
+  const models = current?.models || [];
+  // A model paper is chosen with its own button; it never shares a year button with a real exam
+  const showModel = isModel && models.length > 0;
+  const activeYear = showModel ? (year && models.includes(year) ? year : models[0]) : year && years.includes(year) ? year : years[0];
 
-  const paper = PAST_QUESTIONS.filter((q) => q.paperGrade === grade && q.subject === current?.subject && q.year === activeYear);
+  const paper = PAST_QUESTIONS.filter(
+    (q) => q.paperGrade === grade && q.subject === current?.subject && q.year === activeYear && (q.kind === "model") === showModel
+  );
   const secA = paper.filter((q) => q.section === "A");
   const secB = paper.filter((q) => q.section === "B");
   const secC = paper.filter((q) => q.section === "C");
@@ -41,8 +47,8 @@ export default function PastPapersPage() {
           <span>Karachi Board Past Papers</span>
         </h1>
         <p className="text-xs text-slate-400 mt-0.5">
-          Real BSEK annual papers, typed from the original papers. MCQ answers were worked out and checked by BoardBrain.
-          More subjects are being added.
+          Real BSEK annual papers, typed from the original papers, plus the board&apos;s official model papers (clearly marked).
+          MCQ answers were worked out and checked by BoardBrain.
         </p>
       </div>
 
@@ -50,7 +56,7 @@ export default function PastPapersPage() {
         <div className="flex flex-wrap gap-2 items-center">
           <span className="text-slate-400 font-semibold">Class:</span>
           {[10, 9].map((g) => (
-            <button key={g} onClick={() => { setGrade(g); setYear(null); }}
+            <button key={g} onClick={() => { setGrade(g); setYear(null); setIsModel(false); }}
               className={`px-3 py-1 rounded-lg font-bold ${grade === g ? "bg-brand-emerald text-slate-950" : "bg-slate-900 text-slate-300 border border-slate-700"}`}>
               Class {g}
             </button>
@@ -58,19 +64,25 @@ export default function PastPapersPage() {
           <span className="text-slate-400 font-semibold ml-3">Subject:</span>
           {available.length === 0 && <span className="text-slate-500">Coming soon for Class {grade}.</span>}
           {available.map((p) => (
-            <button key={p.subject} onClick={() => { setSubject(p.subject); setYear(null); }}
+            <button key={p.subject} onClick={() => { setSubject(p.subject); setYear(null); setIsModel(false); }}
               className={`px-3 py-1 rounded-lg font-bold ${current?.subject === p.subject ? "bg-brand-sky text-slate-950" : "bg-slate-900 text-slate-300 border border-slate-700"}`}>
-              {p.subject} ({p.years.length} years)
+              {p.subject} ({p.years.length} years{p.models.length ? ` + model` : ""})
             </button>
           ))}
         </div>
-        {years.length > 0 && (
+        {(years.length > 0 || models.length > 0) && (
           <div className="flex flex-wrap gap-1.5 items-center">
             <span className="text-slate-400 font-semibold mr-1">Year:</span>
             {years.map((y) => (
-              <button key={y} onClick={() => { setYear(y); setPicked({}); try { track("past_paper_open", { cls: grade, subject: current?.subject || "", year: y }); } catch {} }}
-                className={`px-2.5 py-1 rounded-lg font-mono font-bold ${activeYear === y ? "bg-brand-amber text-slate-950" : "bg-slate-900 text-sky-300 border border-slate-700"}`}>
+              <button key={y} onClick={() => { setIsModel(false); setYear(y); setPicked({}); try { track("past_paper_open", { cls: grade, subject: current?.subject || "", year: y }); } catch {} }}
+                className={`px-2.5 py-1 rounded-lg font-mono font-bold ${!showModel && activeYear === y ? "bg-brand-amber text-slate-950" : "bg-slate-900 text-sky-300 border border-slate-700"}`}>
                 {y}
+              </button>
+            ))}
+            {models.map((y) => (
+              <button key={`m${y}`} onClick={() => { setIsModel(true); setYear(y); setPicked({}); try { track("past_paper_open", { cls: grade, subject: current?.subject || "", year: y, model: true }); } catch {} }}
+                className={`px-2.5 py-1 rounded-lg font-bold ${showModel && activeYear === y ? "bg-violet-400 text-slate-950" : "bg-slate-900 text-violet-300 border border-violet-700"}`}>
+                Model {y}
               </button>
             ))}
           </div>
@@ -82,8 +94,14 @@ export default function PastPapersPage() {
           <div className="text-center border-b-2 border-black pb-2">
             <h2 className="text-lg font-bold">BOARD OF SECONDARY EDUCATION KARACHI</h2>
             <p className="text-sm font-semibold">
-              SSC Annual Examination {activeYear} • Class {grade} • {current?.subject}
+              {showModel ? `New Model Question Paper • S.S.C. (Annual) Examinations ${activeYear}` : `SSC Annual Examination ${activeYear}`} • Class {grade} • {current?.subject}
             </p>
+            {showModel && (
+              <p className="font-sans text-[11px] text-violet-800 bg-violet-50 border border-violet-300 rounded mt-2 px-2 py-1">
+                Official BSEK <b>model paper</b>: it shows the pattern and the kind of questions to expect. It is not a past exam.
+                Section A says only &quot;12 MCQs will be given from the whole syllabus&quot;, so practise MCQs in the 5-Min Blitz.
+              </p>
+            )}
           </div>
 
           {secA.length > 0 && (
