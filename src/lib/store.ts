@@ -7,13 +7,47 @@
  * and limits are counted per instance (the old behaviour).
  */
 
+import { createClient } from "redis";
+
 const url = () => (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").replace(/\/+$/, "");
 const token = () => process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+/** Vercel's Redis (Redis Cloud) and other providers give one connection string instead of a REST API. */
+const redisUrl = () => [process.env.REDIS_URL, process.env.KV_URL].find((u) => u && /^rediss?:\/\//.test(u)) || "";
 const PREFIX = "bb:";
 
-export const storeKind = (): "redis" | "memory" => (url() && token() ? "redis" : "memory");
+const mode = (): "rest" | "tcp" | "memory" => (url() && token() ? "rest" : redisUrl() ? "tcp" : "memory");
+export const storeKind = (): "redis" | "memory" => (mode() === "memory" ? "memory" : "redis");
+
+let client: ReturnType<typeof createClient> | null = null;
+let connecting: Promise<unknown> | null = null;
+async function tcpClient() {
+  if (!client) {
+    client = createClient({ url: redisUrl(), socket: { connectTimeout: 4000, reconnectStrategy: (n) => (n > 3 ? false : 200) } });
+    client.on("error", () => {}); // reported by the failing command instead
+    connecting = client.connect();
+  }
+  await connecting;
+  return client;
+}
+
+/** Close the Redis connection (tests; a server just lets it live). */
+export async function closeStore() {
+  const c = client;
+  client = null;
+  if (c?.isOpen) await c.quit().catch(() => c.disconnect().catch(() => {}));
+}
 
 async function redis(cmds: (string | number)[][]): Promise<any[]> {
+  if (mode() === "tcp") {
+    try {
+      const c = await tcpClient();
+      // node-redis pipelines commands sent together in one round trip
+      return await Promise.all(cmds.map((cmd) => c.sendCommand(cmd.map(String))));
+    } catch (e) {
+      client = null; // reconnect on the next request
+      throw e;
+    }
+  }
   const res = await fetch(`${url()}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" },
@@ -82,6 +116,17 @@ export async function putItem(collection: string, id: string, value: unknown): P
     }
   }
   memCol(collection).set(id, json);
+}
+
+/** "memory", "redis" (a real round trip worked) or "redis-error: …" — shown by GET student/ai-status. */
+export async function storeHealth(): Promise<string> {
+  if (storeKind() === "memory") return "memory";
+  try {
+    await redis([["INCR", `${PREFIX}health`], ["EXPIRE", `${PREFIX}health`, 3600]]);
+    return "redis";
+  } catch (e) {
+    return `redis-error: ${String((e as Error)?.message || e).slice(0, 80)}`;
+  }
 }
 
 // ---------- Rate limits (fixed one-minute windows) ----------

@@ -12,7 +12,7 @@ import { track as trackServer } from "@vercel/analytics/server";
 import { retrievePast, sourcesForPrompt } from "@/lib/pastRetrieval";
 import { retrieveTextbook, textbookForPrompt } from "@/lib/textbookRetrieval";
 import { aiEnabled, aiJSON, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
-import { listItems, putItem, countHits, storeKind } from "@/lib/store";
+import { listItems, putItem, countHits, storeHealth } from "@/lib/store";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
@@ -335,7 +335,7 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   // Whether AI features are switched on (no secrets returned)
   if (path === "student/ai-status") {
-    return NextResponse.json({ enabled: aiEnabled(), storage: storeKind() });
+    return NextResponse.json({ enabled: aiEnabled(), storage: await storeHealth() });
   }
 
   // Everything under teacher/ is staff-only
