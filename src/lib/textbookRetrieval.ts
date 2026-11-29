@@ -85,10 +85,12 @@ export function textbookLabel(s: Pick<TextbookSource, "subject" | "grade" | "pag
 }
 
 /** Plain-text block for the AI prompt. */
-export function textbookForPrompt(sources: TextbookSource[]): string {
+export function textbookForPrompt(sources: TextbookSource[], board: "BSEK" | "AKU-EB" = "BSEK"): string {
   if (!sources.length) return "";
   return (
-    "Passages from the student's Sindh Textbook Board book (OCR text; may contain small scanning errors):\n" +
+    (board === "AKU-EB"
+      ? "Passages from the Sindh Textbook Board book, as a REFERENCE only (this AKU-EB student may study from a different textbook, so never tell them a page number of 'your book'; OCR text, may contain small scanning errors):\n"
+      : "Passages from the student's Sindh Textbook Board book (OCR text; may contain small scanning errors):\n") +
     sources.map((s, i) => `(T${i + 1}) ${textbookLabel(s)}${s.unit ? `, ${s.unit}` : ""}: ${s.text}`).join("\n") +
     "\nBase definitions, laws and explanations on these passages, using the textbook's own wording where it helps the board answer. " +
     "Fix obvious scanning errors silently. If a passage is not really about the question, ignore it. Do not invent page numbers."

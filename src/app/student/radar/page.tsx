@@ -49,7 +49,7 @@ export default function BoardRadarPage() {
     async function load() {
       // Show the built-in list immediately; the server copy (same data, or real years later) replaces it when it arrives
       const grade = user?.class_grade || 10;
-      setRadarItems(radarFor(grade, selectedSubject));
+      setRadarItems(radarFor(grade, selectedSubject, user?.board === "AKU-EB" ? "AKU-EB" : "BSEK"));
       setLoading(false);
       try {
         const boardKey = user?.board === "AKU-EB" ? "AKUEB" : "BSEK_KARACHI";
@@ -174,7 +174,9 @@ export default function BoardRadarPage() {
             <span>High-Yield Topic Radar</span>
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            The core topics of your syllabus that carry the most marks, with how you are doing on each. Years come from real Karachi Board papers already in BoardBrain (Physics first; more subjects are being added).
+            {user?.board === "AKU-EB"
+              ? "The AKU-EB topics that carry the most marks, ranked by AKU-EB's own published mark split (SSC syllabus 2025), with how you are doing on each."
+              : "The core topics of your syllabus that carry the most marks, with how you are doing on each. Years come from real Karachi Board papers already in BoardBrain (Physics first; more subjects are being added)."}
           </p>
         </div>
 

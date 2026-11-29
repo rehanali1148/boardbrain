@@ -1,13 +1,15 @@
 import {
-  FALLBACK_CHAPTERS,
-  FALLBACK_QUESTIONS,
   FALLBACK_PRACTICALS,
+  chaptersFor,
+  questionsFor,
+  findQuestion,
   QuestionItem,
   ChapterItem,
   PracticalItem
 } from "./curriculumData";
 import { generateExamPaper } from "./examGenerator";
 import { radarFor } from "./radarTopics";
+import { parseBoard } from "./boards";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 
@@ -101,15 +103,7 @@ export async function getChapters(board: string = "BSEK_KARACHI", grade: number 
   } catch (e) {
     // Handled by fallback below
   }
-  const rawSub = (subject || "Physics").trim();
-  const subClean = rawSub.charAt(0).toUpperCase() + rawSub.slice(1).toLowerCase();
-  const key = `${subClean}_${grade}`;
-  return (FALLBACK_CHAPTERS[key] || []).map((c) => ({
-    ...c,
-    question_count: FALLBACK_QUESTIONS.filter(
-      (q) => q.grade === grade && q.subject.toLowerCase() === subClean.toLowerCase() && q.chapter_name.toLowerCase() === c.chapter_name.toLowerCase()
-    ).length,
-  }));
+  return chaptersFor(parseBoard(board), (subject || "Physics").trim(), grade);
 }
 
 export async function getQuestions(
@@ -129,35 +123,8 @@ export async function getQuestions(
     // Handled by fallback below
   }
 
-  // Resilient Local Filter strictly respecting Grade & Subject
-  const numGrade = Number(grade) || 10;
-  const subLower = (subject || "Physics").toLowerCase();
-
-  // 1. Filter by grade AND subject
-  let gradeSubMatch = FALLBACK_QUESTIONS.filter(
-    (q) => q.grade === numGrade && q.subject.toLowerCase() === subLower
-  );
-
-  // 2. If chapter is specified, find chapter matches within that grade and subject
-  if (chapter && gradeSubMatch.length > 0) {
-    const chapterMatch = gradeSubMatch.filter(
-      (q) =>
-        q.chapter_name.toLowerCase().includes(chapter.toLowerCase()) ||
-        chapter.toLowerCase().includes(q.chapter_name.toLowerCase())
-    );
-    if (chapterMatch.length > 0) return chapterMatch;
-  }
-
-  // 3. If grade + subject has questions, return them
-  if (gradeSubMatch.length > 0) return gradeSubMatch;
-
-  // 4. Fallback to same subject (any grade), NEVER cross subjects!
-  const subjectOnlyMatch = FALLBACK_QUESTIONS.filter(
-    (q) => q.subject.toLowerCase() === subLower
-  );
-  if (subjectOnlyMatch.length > 0) return subjectOnlyMatch;
-
-  return FALLBACK_QUESTIONS.slice(0, 5);
+  // Local fallback: same board, class and subject (never another subject or board)
+  return questionsFor(parseBoard(board), subject || "Physics", Number(grade) || 10, chapter);
 }
 
 export async function getBoardRadar(board: string = "BSEK_KARACHI", grade: number = 10, subject: string = "Physics") {
@@ -167,7 +134,7 @@ export async function getBoardRadar(board: string = "BSEK_KARACHI", grade: numbe
   } catch (e) {
     // fall through to the local list
   }
-  return radarFor(grade, subject);
+  return radarFor(grade, subject, parseBoard(board));
 }
 
 export async function clearMistakeVaultItem(question_id?: string) {
@@ -209,7 +176,7 @@ export async function submitBlitz(subject: string, chapter: string, answers: { q
     // Instant client-side scoring
     let correctCount = 0;
     const results = answers.map(ans => {
-      const q = FALLBACK_QUESTIONS.find(item => item.question_id === ans.question_id);
+      const q = findQuestion(ans.question_id);
       const isCorrect = q ? q.correct_option === ans.selected_option : ans.selected_option === "A";
       if (isCorrect) correctCount++;
       return {
@@ -413,10 +380,10 @@ export async function getAiStatus(): Promise<boolean> {
 }
 
 /** Fresh AI practice MCQs for one chapter (same shape as bank questions, with is_ai = true). */
-export async function getAiPractice(grade: number, subject: string, chapter: string, count = 5): Promise<any[]> {
+export async function getAiPractice(grade: number, subject: string, chapter: string, count = 5, board = "BSEK"): Promise<any[]> {
   const data = await fetchWithAuth("/student/ai-practice", {
     method: "POST",
-    body: JSON.stringify({ grade, subject, chapter, count }),
+    body: JSON.stringify({ grade, subject, chapter, count, board }),
   });
   return Array.isArray(data) ? data : [];
 }

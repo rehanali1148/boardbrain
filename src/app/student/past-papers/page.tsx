@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { useAuth } from "@/lib/authContext";
-import { PAST_QUESTIONS, pastPaperIndex } from "@/lib/pastPapers";
+import { papersFor, pastPaperIndex } from "@/lib/pastPapers";
+import { parseBoard } from "@/lib/boards";
 import { ScrollText, Eye, EyeOff, Calculator, Sparkles } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { solveNumerical } from "@/lib/guruSolver";
@@ -11,7 +12,9 @@ const LETTERS = ["A", "B", "C", "D"];
 
 export default function PastPapersPage() {
   const { user } = useAuth();
-  const index = useMemo(() => pastPaperIndex(), []);
+  const board = parseBoard(user?.board);
+  const aku = board === "AKU-EB";
+  const index = useMemo(() => pastPaperIndex(board), [board]);
   const [grade, setGrade] = useState<number>(10);
   const [subject, setSubject] = useState<string>("Physics");
   const [year, setYear] = useState<number | null>(null);
@@ -24,15 +27,23 @@ export default function PastPapersPage() {
     if (user?.class_grade) setGrade(user.class_grade);
   }, [user?.class_grade]);
 
+  // Switching board starts again from that board's first paper
+  useEffect(() => {
+    setYear(null);
+    setIsModel(false);
+    setPicked({});
+  }, [board]);
+
   const available = index.filter((p) => p.paperGrade === grade);
   const current = available.find((p) => p.subject === subject) || available[0];
   const years = current?.years || [];
   const models = current?.models || [];
   // A model paper is chosen with its own button; it never shares a year button with a real exam
-  const showModel = isModel && models.length > 0;
+  // (AKU-EB has only model papers, so they show without pressing anything)
+  const showModel = (isModel || years.length === 0) && models.length > 0;
   const activeYear = showModel ? (year && models.includes(year) ? year : models[0]) : year && years.includes(year) ? year : years[0];
 
-  const paper = PAST_QUESTIONS.filter(
+  const paper = papersFor(board).filter(
     (q) => q.paperGrade === grade && q.subject === current?.subject && q.year === activeYear && (q.kind === "model") === showModel
   );
   const secA = paper.filter((q) => q.section === "A");
@@ -44,11 +55,20 @@ export default function PastPapersPage() {
       <div className="border-b border-slate-800 pb-4">
         <h1 className="text-xl font-bold text-white flex items-center gap-2">
           <ScrollText className="w-5 h-5 text-brand-amber" />
-          <span>Karachi Board Past Papers</span>
+          <span>{aku ? "AKU-EB Model Papers" : "Karachi Board Past Papers"}</span>
         </h1>
         <p className="text-xs text-slate-400 mt-0.5">
-          Real BSEK annual papers, typed from the original papers, plus the board&apos;s official model papers (clearly marked).
-          MCQ answers were worked out and checked by BoardBrain.
+          {aku ? (
+            <>
+              AKU-EB&apos;s official model papers for the new 2025 syllabus (Class IX exams from 2026, Class X from 2027), Paper I.
+              AKU-EB publishes no answer key, so every answer was worked out by BoardBrain. Diagrams are shown from the original paper.
+            </>
+          ) : (
+            <>
+              Real BSEK annual papers, typed from the original papers, plus the board&apos;s official model papers (clearly marked).
+              MCQ answers were worked out and checked by BoardBrain.
+            </>
+          )}
         </p>
       </div>
 
@@ -66,7 +86,7 @@ export default function PastPapersPage() {
           {available.map((p) => (
             <button key={p.subject} onClick={() => { setSubject(p.subject); setYear(null); setIsModel(false); }}
               className={`px-3 py-1 rounded-lg font-bold ${current?.subject === p.subject ? "bg-brand-sky text-slate-950" : "bg-slate-900 text-slate-300 border border-slate-700"}`}>
-              {p.subject} ({p.years.length} years{p.models.length ? ` + model` : ""})
+              {aku ? p.subject : `${p.subject} (${p.years.length} years${p.models.length ? ` + model` : ""})`}
             </button>
           ))}
         </div>
@@ -82,7 +102,7 @@ export default function PastPapersPage() {
             {models.map((y) => (
               <button key={`m${y}`} onClick={() => { setIsModel(true); setYear(y); setPicked({}); try { track("past_paper_open", { cls: grade, subject: current?.subject || "", year: y, model: true }); } catch {} }}
                 className={`px-2.5 py-1 rounded-lg font-bold ${showModel && activeYear === y ? "bg-violet-400 text-slate-950" : "bg-slate-900 text-violet-300 border border-violet-700"}`}>
-                Model {y}
+                Model {y}{aku ? " (new syllabus)" : ""}
               </button>
             ))}
           </div>
@@ -92,11 +112,20 @@ export default function PastPapersPage() {
       {paper.length > 0 && (
         <div className="bg-white text-black rounded-2xl p-5 md:p-7 font-serif space-y-6 shadow-xl">
           <div className="text-center border-b-2 border-black pb-2">
-            <h2 className="text-lg font-bold">BOARD OF SECONDARY EDUCATION KARACHI</h2>
+            <h2 className="text-lg font-bold">{aku ? "AGA KHAN UNIVERSITY EXAMINATION BOARD" : "BOARD OF SECONDARY EDUCATION KARACHI"}</h2>
             <p className="text-sm font-semibold">
-              {showModel ? `New Model Question Paper • S.S.C. (Annual) Examinations ${activeYear}` : `SSC Annual Examination ${activeYear}`} • Class {grade} • {current?.subject}
+              {aku
+                ? `Secondary School Certificate • Class ${grade === 9 ? "IX" : "X"} • Model Examination Paper ${activeYear} and onwards • ${current?.subject} Paper I`
+                : `${showModel ? `New Model Question Paper • S.S.C. (Annual) Examinations ${activeYear}` : `SSC Annual Examination ${activeYear}`} • Class ${grade} • ${current?.subject}`}
             </p>
-            {showModel && (
+            {aku && (
+              <p className="font-sans text-[11px] text-violet-800 bg-violet-50 border border-violet-300 rounded mt-2 px-2 py-1">
+                Official AKU-EB <b>model paper</b> (a sample of the exam, not a past exam). Paper I: 40 MCQs, 1 hour 10 minutes.
+                AKU-EB gives no answer key: answers here were worked out by BoardBrain. A few questions that are unclear in the paper itself are left out.
+                AKU-EB does not publish its real past papers free.
+              </p>
+            )}
+            {showModel && !aku && (
               <p className="font-sans text-[11px] text-violet-800 bg-violet-50 border border-violet-300 rounded mt-2 px-2 py-1">
                 Official BSEK <b>model paper</b>: it shows the pattern and the kind of questions to expect. It is not a past exam.
                 Section A says only &quot;12 MCQs will be given from the whole syllabus&quot;, so practise MCQs in the 5-Min Blitz.
@@ -107,18 +136,26 @@ export default function PastPapersPage() {
           {secA.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-black pb-1">
-                <h3 className="font-bold text-sm">SECTION &quot;A&quot; — MULTIPLE CHOICE QUESTIONS</h3>
+                <h3 className="font-bold text-sm">{aku ? "PAPER I — MULTIPLE CHOICE QUESTIONS" : <>SECTION &quot;A&quot; — MULTIPLE CHOICE QUESTIONS</>}</h3>
                 <button onClick={() => setShowAnswers((s) => !s)} className="no-print font-sans text-[11px] px-2 py-1 rounded bg-slate-800 text-white flex items-center gap-1">
                   {showAnswers ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                   {showAnswers ? "Hide answers" : "Show answers"}
                 </button>
               </div>
-              <p className="text-[11px] font-sans text-gray-600">Tap an option to try it. Unclear questions from the original scan are left out.</p>
+              <p className="text-[11px] font-sans text-gray-600">
+                Tap an option to try it. {aku ? "Unclear questions in the paper are left out." : "Unclear questions from the original scan are left out."}
+              </p>
               {secA.map((q) => {
                 const mine = picked[q.id];
                 return (
                   <div key={q.id} className="space-y-1 text-sm">
                     <p className="font-semibold">({q.qno}) {q.text}</p>
+                    {q.figure && (
+                      // The original question from the official paper, for its diagram
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={q.figure} alt={`Diagram for question ${q.qno} from the official paper`} loading="lazy"
+                        className="max-w-full sm:max-w-lg border border-gray-300 rounded" />
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 pl-3 font-sans text-xs">
                       {q.options!.map((o, i) => {
                         const letter = LETTERS[i];
@@ -133,7 +170,15 @@ export default function PastPapersPage() {
                         );
                       })}
                     </div>
-                    <p className="text-[10px] font-sans text-gray-500 pl-3">Chapter: {q.chapter}</p>
+                    <div className="no-print flex flex-wrap items-center gap-2 font-sans text-[10px] text-gray-500 pl-3">
+                      <span>{aku ? "Topic" : "Chapter"}: {q.chapter}</span>
+                      {aku && (
+                        <a href={`/student/ustad?q=${encodeURIComponent(`Explain this AKU-EB MCQ and why the answer is correct: ${q.text} Options: ${q.options!.map((o, i) => `(${LETTERS[i]}) ${o}`).join(" ")}`)}`}
+                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
+                          <Sparkles className="w-3 h-3" /> Explain with the AI Guru
+                        </a>
+                      )}
+                    </div>
                   </div>
                 );
               })}

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { getDemoToken, UserProfile } from "./api";
+import { parseBoard, type Board } from "./boards";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -13,6 +14,9 @@ interface AuthContextType {
   isLoading: boolean;
   /** False until the saved role has been restored, so guards don't act on the default role during a reload. */
   isReady: boolean;
+  /** The student's exam board (BSEK or AKU-EB), chosen by the student and remembered on this device. */
+  board: Board;
+  setBoard: (b: Board) => void;
 }
 
 const defaultUser: UserProfile = {
@@ -35,6 +39,8 @@ const AuthContext = createContext<AuthContextType>({
   toggleExamLightMode: () => {},
   isLoading: false,
   isReady: false,
+  board: "BSEK",
+  setBoard: () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -44,6 +50,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isExamLightMode, setIsExamLightMode] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isReady, setIsReady] = useState<boolean>(false);
+  const [board, setBoardState] = useState<Board>("BSEK");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("boardbrain_board");
+      if (saved) setBoardState(parseBoard(saved));
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
+
+  const setBoard = (b: Board) => {
+    setBoardState(b);
+    try {
+      localStorage.setItem("boardbrain_board", b);
+    } catch {
+      /* storage blocked */
+    }
+  };
 
   const PROFILES: Record<string, UserProfile> = {
     student_10: defaultUser,
@@ -149,10 +174,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setIsExamLightMode((prev) => !prev);
   };
 
+  // Students see everything for the board they picked; staff keep their own profile.
+  const effectiveUser = useMemo(
+    () => (user && user.role === "student" ? { ...user, board } : user),
+    [user, board]
+  );
+
   return (
     <AuthContext.Provider
       value={{
-        user,
+        user: effectiveUser,
         token,
         roleKey,
         switchRole,
@@ -160,6 +191,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toggleExamLightMode,
         isLoading,
         isReady,
+        board,
+        setBoard,
       }}
     >
       <div className={isExamLightMode ? "bg-white text-black min-h-screen" : "bg-[#0B1120] text-slate-100 min-h-screen"}>

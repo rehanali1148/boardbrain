@@ -5,7 +5,8 @@ import { useAuth } from "@/lib/authContext";
 import { getChapters, getQuestions, getAiPractice, getAiStatus } from "@/lib/api";
 import { recordAttempts, getVault, clearVaultItem } from "@/lib/learnerModel";
 import { track } from "@vercel/analytics";
-import { FALLBACK_CHAPTERS, FALLBACK_QUESTIONS } from "@/lib/curriculumData";
+import { chaptersFor, questionBank } from "@/lib/curriculumData";
+import { parseBoard } from "@/lib/boards";
 import KaTeXRenderer from "@/components/math/KaTeXRenderer";
 import NastaliqText from "@/components/urdu/NastaliqText";
 import {
@@ -211,7 +212,7 @@ export default function PracticeBlitzPage() {
     setAiLoading(true);
     setAiMessage(null);
     try {
-      const qs = await getAiPractice(user?.class_grade || 10, selectedSubject, selectedChapter, 5);
+      const qs = await getAiPractice(user?.class_grade || 10, selectedSubject, selectedChapter, 5, parseBoard(user?.board));
       if (qs.length) {
         setQuestions(qs);
         setUserAnswers({});
@@ -236,7 +237,7 @@ export default function PracticeBlitzPage() {
   const getChapterQuestionCount = (chName: string) => {
     const grade = user?.class_grade || 10;
     const subLower = selectedSubject.toLowerCase();
-    const matches = FALLBACK_QUESTIONS.filter(
+    const matches = questionBank(parseBoard(user?.board)).filter(
       (q) =>
         q.grade === grade &&
         q.subject.toLowerCase() === subLower &&
@@ -266,7 +267,7 @@ export default function PracticeBlitzPage() {
             <span>5-Minute Section A MCQ Blitz</span>
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Real BSEK & AKU-EB 20% weightage questions. Incorrect options auto-save to Mistake Vault.
+            {parseBoard(user?.board) === "AKU-EB" ? "AKU-EB Paper I style MCQs from the official model papers." : "Real BSEK past-paper and practice MCQs."} Incorrect options auto-save to Mistake Vault.
           </p>
         </div>
 
@@ -293,7 +294,7 @@ export default function PracticeBlitzPage() {
                 onClick={() => {
                   setSelectedSubject(sub);
                   const grade = user?.class_grade || 10;
-                  const defaultChs = FALLBACK_CHAPTERS[`${sub}_${grade}`] || FALLBACK_CHAPTERS[`${sub}_10`] || [];
+                  const defaultChs = chaptersFor(parseBoard(user?.board), sub, grade);
                   if (defaultChs.length > 0) {
                     setSelectedChapter(defaultChs[0].chapter_name);
                   }
@@ -373,7 +374,13 @@ export default function PracticeBlitzPage() {
                       {idx + 1}
                     </span>
                     <span className="text-slate-400 font-medium">
-                      {q.is_ai ? "✨ AI practice question" : q.board_year ? `📜 Karachi Board ${q.board_year} paper` : "BSEK & AKU-EB syllabus"}
+                      {q.is_ai
+                        ? "✨ AI practice question"
+                        : q.akueb_model
+                        ? `📜 AKU-EB Model Paper ${q.board_year}`
+                        : q.board_year
+                        ? `📜 Karachi Board ${q.board_year} paper`
+                        : "BSEK syllabus"}
                     </span>
                     {q.cognitive_level && (
                       <span className="bg-slate-800 px-2 py-0.5 rounded text-[10px] font-semibold text-sky-400">
@@ -389,6 +396,11 @@ export default function PracticeBlitzPage() {
                   <div className="text-sm md:text-base font-semibold text-slate-100">
                     <KaTeXRenderer math={q.text_en} />
                   </div>
+                  {q.figure && (
+                    // The original question from the official paper, for its diagram
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={q.figure} alt="Diagram from the official paper" loading="lazy" className="max-w-full sm:max-w-md rounded-lg bg-white p-1" />
+                  )}
                   {q.text_ur && (
                     <div className="text-xs text-slate-400 text-right pt-0.5">
                       <NastaliqText>{q.text_ur}</NastaliqText>
@@ -516,7 +528,7 @@ export default function PracticeBlitzPage() {
                 {submitting ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Grading Paper Against BSEK Rubric...</span>
+                    <span>Grading Paper Against {parseBoard(user?.board) === "AKU-EB" ? "AKU-EB" : "BSEK"} Rubric...</span>
                   </>
                 ) : (
                   <>
@@ -573,7 +585,7 @@ export default function PracticeBlitzPage() {
                 : scorePct >= 60
                 ? "👍 Solid Performance! Grade A / B Level. Review minor examiner traps."
                 : scorePct >= 33
-                ? "⚠️ Passing Benchmark Secured (Above 33% BSEK Pass Mark). Review mistakes below to reach A-1."
+                ? "⚠️ Passing Benchmark Secured (above the 33% pass mark). Review mistakes below to reach A-1."
                 : "🚨 Below the 33% pass mark. Review fundamentals in Dual Study Cards before retrying."}
             </p>
           </div>

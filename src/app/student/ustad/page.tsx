@@ -8,6 +8,7 @@ import { solveNumerical } from "@/lib/guruSolver";
 import { matchBank } from "@/lib/guruBank";
 import { queryAiGuruKnowledge } from "@/lib/curriculumData";
 import { retrievePast, sourceLabel, type PastSource } from "@/lib/pastRetrieval";
+import { parseBoard } from "@/lib/boards";
 import { OPEN_PILOT, feedbackHref } from "@/lib/pilot";
 import { track } from "@vercel/analytics";
 import KaTeXRenderer from "@/components/math/KaTeXRenderer";
@@ -121,7 +122,7 @@ export default function SocraticUstadPage() {
       /* analytics off */
     }
     if (local) {
-      const past = retrievePast(text, { grade: user?.class_grade, k: 3 });
+      const past = retrievePast(text, { grade: user?.class_grade, k: 3, board: parseBoard(user?.board) });
       attachTextbook(newMsgs.length, text, past[0]?.subject);
       setMessages([
         ...newMsgs,
@@ -194,7 +195,7 @@ export default function SocraticUstadPage() {
       {
         role: "ustad",
         text: `${knowledge.headline}\n\n${knowledge.explanation}`,
-        pastSources: retrievePast(text, { grade: user?.class_grade, k: 3 }),
+        pastSources: retrievePast(text, { grade: user?.class_grade, k: 3, board: parseBoard(user?.board) }),
         structuredData: knowledge,
       },
     ]);
@@ -378,7 +379,7 @@ export default function SocraticUstadPage() {
                         <div className="p-3 bg-slate-950/60 border border-emerald-500/30 rounded-xl space-y-2">
                           <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
                             <BookOpen className="w-3.5 h-3.5" />
-                            <span>Read it in your Sindh textbook</span>
+                            <span>{parseBoard(user?.board) === "AKU-EB" ? "Also explained in the Sindh textbook (reference)" : "Read it in your Sindh textbook"}</span>
                           </span>
                           {m.textbookSources.map((t, ti) => (
                             <div key={ti} className="text-[11px] text-slate-300 leading-snug">
@@ -397,7 +398,9 @@ export default function SocraticUstadPage() {
                         <div className="p-3 bg-slate-950/60 border border-amber-500/30 rounded-xl space-y-2">
                           <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1">
                             <BookOpen className="w-3.5 h-3.5" />
-                            <span>{m.pastSources.every((s) => s.model) ? "In the Karachi Board model paper" : "Asked in the Karachi Board (real past papers)"}</span>
+                            <span>{m.pastSources.some((s) => s.board === "AKU-EB")
+                                ? "In AKU-EB's official model papers"
+                                : m.pastSources.every((s) => s.model) ? "In the Karachi Board model paper" : "Asked in the Karachi Board (real past papers)"}</span>
                           </span>
                           {m.pastSources.map((s, si) => (
                             <div key={si} className="text-[11px] text-slate-300 leading-snug">

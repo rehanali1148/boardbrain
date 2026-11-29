@@ -7,9 +7,10 @@ import { useAuth } from "@/lib/authContext";
 import { UserCheck, Moon, Sun, ShieldAlert, Sparkles, LogIn, Play } from "lucide-react";
 import BoardBrainLogo from "./BoardBrainLogo";
 import OrientationVideoModal from "@/components/common/OrientationVideoModal";
+import { track } from "@vercel/analytics";
 
 export default function RoleSwitcherBar() {
-  const { user, roleKey, switchRole: setRole, isExamLightMode, toggleExamLightMode, isLoading } = useAuth();
+  const { user, roleKey, switchRole: setRole, isExamLightMode, toggleExamLightMode, isLoading, board, setBoard } = useAuth();
   const [showHelpModal, setShowHelpModal] = useState(false);
   const router = useRouter();
   const pathname = usePathname() || "";
@@ -76,6 +77,29 @@ export default function RoleSwitcherBar() {
         >
           Class 9 (Hamza)
         </button>
+
+        {/* Exam board: everything a student sees (papers, chapters, practice, radar, AI Guru) follows this choice */}
+        {!isTeacherRole && (
+          <div className="ml-1 flex items-center gap-1 bg-slate-900/80 border border-slate-700 rounded-full p-0.5" role="group" aria-label="Exam board">
+            {(["BSEK", "AKU-EB"] as const).map((b) => (
+              <button
+                key={b}
+                onClick={() => {
+                  if (b === board) return;
+                  setBoard(b);
+                  try { track("board_pick", { board: b }); } catch {}
+                }}
+                aria-pressed={board === b}
+                title={b === "BSEK" ? "Karachi Board (BSEK)" : "Aga Khan University Examination Board"}
+                className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition-all ${
+                  board === b ? (b === "AKU-EB" ? "bg-violet-400 text-slate-950" : "bg-brand-amber text-slate-950") : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {b === "BSEK" ? "Karachi Board" : "AKU-EB"}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Staff chips only appear for a signed-in staff session; staff sign in with a PIN on the login page */}
         {isTeacherRole && (

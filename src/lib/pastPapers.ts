@@ -11,11 +11,14 @@
  * (older Karachi Matric papers also tested Class 9 topics in the Class 10 paper).
  */
 
+import type { Board } from "./boards";
+import { AKUEB_QUESTIONS } from "./akuebPapers";
+
 export type PaperSection = "A" | "B" | "C";
 
 export interface PastQuestion {
   id: string;
-  board: "BSEK";
+  board: "BSEK" | "AKU-EB";
   paperGrade: number;
   topicGrade: number;
   subject: string;
@@ -27,8 +30,10 @@ export interface PastQuestion {
   options?: string[]; // A-D for MCQs
   answer?: "A" | "B" | "C" | "D";
   marks?: number;
-  /** "model" = an official BSEK MODEL paper (a sample of the pattern), not a real annual exam. */
+  /** "model" = an official MODEL paper of the board (a sample of the pattern), not a real annual exam. */
   kind?: "model";
+  /** Public path of the original question cropped from the official paper, for questions that need its diagram. */
+  figure?: string;
 }
 
 const L = ["A", "B", "C", "D"] as const;
@@ -1229,12 +1234,18 @@ MB("C", "17", ENVB, "Describe the ecological pyramid and its types.");
 MB("C", "18", BIOTEC, "Define biotechnology. Describe the scope and importance of biotechnology.");
 MB("C", "19", ENVB, "Describe the nitrogen cycle as a biogeochemical cycle.");
 
+/** Real BSEK papers and BSEK model papers (Karachi Board only). */
 export const PAST_QUESTIONS: PastQuestion[] = qs;
 
-/** Which papers are in the bank: [{paperGrade, subject, years:[…] (annual exams), models:[…] (BSEK model papers)}] */
-export function pastPaperIndex() {
+/** Every paper BoardBrain holds for a board: BSEK annual + model papers, or the AKU-EB model papers. */
+export function papersFor(board: Board = "BSEK"): PastQuestion[] {
+  return board === "AKU-EB" ? AKUEB_QUESTIONS : qs;
+}
+
+/** Which papers are in the bank: [{paperGrade, subject, years:[…] (annual exams), models:[…] (model papers)}] */
+export function pastPaperIndex(board: Board = "BSEK") {
   const map = new Map<string, { years: Set<number>; models: Set<number> }>();
-  qs.forEach((q) => {
+  papersFor(board).forEach((q) => {
     const k = `${q.paperGrade}|${q.subject}`;
     if (!map.has(k)) map.set(k, { years: new Set(), models: new Set() });
     (q.kind === "model" ? map.get(k)!.models : map.get(k)!.years).add(q.year);
@@ -1246,7 +1257,7 @@ export function pastPaperIndex() {
   });
 }
 
-/** Years in which a chapter was examined in a real annual paper (for the Topic Radar; model papers do not count). */
+/** Years in which a chapter was examined in a real BSEK annual paper (for the Topic Radar; model papers do not count). */
 export function yearsForChapter(subject: string, chapter: string): number[] {
   const ys = new Set<number>();
   qs.forEach((q) => {
@@ -1256,24 +1267,29 @@ export function yearsForChapter(subject: string, chapter: string): number[] {
 }
 
 /** Past MCQs in the same shape as the practice bank, tagged with their board year. */
-export function pastMcqsAsPractice(topicGrade: number, subject: string) {
-  return qs
+export function pastMcqsAsPractice(topicGrade: number, subject: string, board: Board = "BSEK") {
+  const aku = board === "AKU-EB";
+  return papersFor(board)
     .filter((q) => q.section === "A" && q.options && q.answer && q.topicGrade === topicGrade && q.subject.toLowerCase() === subject.toLowerCase())
     .map((q) => ({
       question_id: q.id,
-      board: "BSEK_KARACHI",
+      board: aku ? "AKUEB" : "BSEK_KARACHI",
       grade: q.topicGrade,
       subject: q.subject,
       chapter_name: q.chapter,
-      section: "SECTION_A",
+      section: aku ? "PAPER_I_MCQ" : "SECTION_A",
       text_en: q.text,
       text_ur: "",
       options_json: JSON.stringify(Object.fromEntries(q.options!.map((o, i) => [L[i], o]))),
       correct_option: q.answer!,
       marks: 1,
       is_numerical: false,
-      solution_rubric: `From the BSEK ${q.year} Class ${q.paperGrade} ${q.subject} paper. Correct answer: (${q.answer}) ${q.options![L.indexOf(q.answer!)]}.`,
+      solution_rubric: aku
+        ? `From the AKU-EB Class ${q.paperGrade} ${q.subject} Model Paper ${q.year} (Paper I, Q${q.qno}). AKU-EB publishes no answer key; answer worked out by BoardBrain: (${q.answer}) ${q.options![L.indexOf(q.answer!)]}.`
+        : `From the BSEK ${q.year} Class ${q.paperGrade} ${q.subject} paper. Correct answer: (${q.answer}) ${q.options![L.indexOf(q.answer!)]}.`,
       cognitive_level: "Knowledge" as const,
       board_year: q.year,
+      ...(aku ? { akueb_model: true } : {}),
+      ...(q.figure ? { figure: q.figure } : {}),
     }));
 }

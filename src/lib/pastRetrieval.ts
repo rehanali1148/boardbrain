@@ -1,10 +1,12 @@
 /**
- * Past-paper retrieval (the "R" in RAG) over the real BSEK questions in pastPapers.ts.
+ * Past-paper retrieval (the "R" in RAG) over the board's questions in pastPapers.ts (BSEK) and akuebPapers.ts (AKU-EB).
+ * Each board has its own index: a BSEK student never gets an AKU-EB source, and the other way round.
  * BM25 keyword search, no embeddings, no network: runs the same on the server (to ground the AI)
  * and in the browser (to show sources under instant answers).
  * Repeated questions (same wording in several years) are merged so a source shows every year it was asked.
  */
-import { PAST_QUESTIONS, type PastQuestion } from "./pastPapers";
+import { papersFor, type PastQuestion } from "./pastPapers";
+import type { Board } from "./boards";
 import { normalise } from "./guruBank";
 import { buildBm25, searchBm25, type Bm25Index } from "./bm25";
 
@@ -17,8 +19,12 @@ export interface PastSource {
   years: number[];
   /** For MCQs: the correct option's text */
   answer?: string;
-  /** From an official BSEK model paper (a sample, not an exam): `years` is then the model paper's year */
+  /** From an official model paper (a sample, not an exam): `years` is then the model paper's year */
   model?: boolean;
+  /** Set for AKU-EB sources (absent = BSEK) */
+  board?: "AKU-EB";
+  /** Question number in the paper (AKU-EB model papers) */
+  qno?: string;
   score: number;
 }
 
@@ -56,11 +62,11 @@ export function tokens(text: string): string[] {
     .map(stem);
 }
 
-let index: Bm25Index<PastQuestion> | null = null;
+const indexes: Partial<Record<Board, Bm25Index<PastQuestion>>> = {};
 
 // Question wording counts double; options and chapter help short or numeric questions match
-const buildIndex = () =>
-  (index ??= buildBm25(PAST_QUESTIONS, (q) => [...tokens(q.text), ...tokens(q.text), ...tokens((q.options || []).join(" ")), ...tokens(q.chapter)]));
+const buildIndex = (board: Board) =>
+  (indexes[board] ??= buildBm25(papersFor(board), (q) => [...tokens(q.text), ...tokens(q.text), ...tokens((q.options || []).join(" ")), ...tokens(q.chapter)]));
 
 const sameWording = (a: string, b: string) => {
   const A = new Set(tokens(a)), B = new Set(tokens(b));
@@ -74,8 +80,8 @@ const sameWording = (a: string, b: string) => {
  * Past-paper questions most related to the student's question.
  * Returns [] when nothing is clearly related, so the caller never shows a weak "source".
  */
-export function retrievePast(question: string, opts: { grade?: number; subject?: string; k?: number } = {}): PastSource[] {
-  const idx = buildIndex();
+export function retrievePast(question: string, opts: { grade?: number; subject?: string; k?: number; board?: Board } = {}): PastSource[] {
+  const idx = buildIndex(opts.board || "BSEK");
   const qToks = Array.from(new Set(tokens(question)));
   // Enough question words must match: 1 for 1-2 word questions, otherwise at least 2 and 40%
   const known = qToks.filter((t) => idx.df.has(t)).length;
@@ -102,14 +108,34 @@ export function retrievePast(question: string, opts: { grade?: number; subject?:
     }
     if (out.length >= (opts.k ?? 4)) continue; // keep scanning only to merge years into what we have
     const answer = q.answer && q.options ? q.options["ABCD".indexOf(q.answer)] : undefined;
-    out.push({ text: q.text, subject: q.subject, paperGrade: q.paperGrade, section: q.section, chapter: q.chapter, years: [q.year], answer, ...(q.kind === "model" ? { model: true } : {}), score: Math.round(score * 10) / 10 });
+    out.push({
+      text: q.text, subject: q.subject, paperGrade: q.paperGrade, section: q.section, chapter: q.chapter, years: [q.year], answer,
+      ...(q.kind === "model" ? { model: true } : {}),
+      ...(q.board === "AKU-EB" ? { board: "AKU-EB" as const, qno: q.qno } : {}),
+      score: Math.round(score * 10) / 10,
+    });
   }
   for (const s of out) s.years.sort((a, b) => a - b);
   return out;
 }
 
 /** Plain-text block for the AI prompt. */
-export function sourcesForPrompt(sources: PastSource[]): string {
+export function sourcesForPrompt(sources: PastSource[], board: Board = "BSEK"): string {
+  if (board === "AKU-EB") {
+    if (!sources.length) {
+      return "Related AKU-EB model-paper questions: none found. BoardBrain has no real AKU-EB past papers (AKU-EB does not publish them free), so never mention AKU-EB exam years or say a question 'came in' an AKU-EB exam.";
+    }
+    const lines = sources.map((s, i) => {
+      const ans = s.answer ? ` (correct option, worked out by BoardBrain: ${s.answer})` : "";
+      return `[${i + 1}] AKU-EB Class ${s.paperGrade} ${s.subject} Model Paper ${s.years.join(", ")}, Paper I MCQ${s.qno ? ` Q${s.qno}` : ""}, topic "${s.chapter}": ${s.text}${ans}`;
+    });
+    return (
+      "Related questions from AKU-EB's official MODEL papers (new 2025 syllabus; samples of the pattern, not real exams):\n" +
+      lines.join("\n") +
+      "\nUse them to match AKU-EB's style (application and reasoning, not rote). Call them 'AKU-EB model paper' questions, never past-paper or exam questions. " +
+      "If a listed question is not really about the student's question, ignore it."
+    );
+  }
   if (!sources.length) {
     return "Related real BSEK past-paper questions: none found in BoardBrain's typed papers. Do not mention any past-paper years.";
   }
@@ -128,7 +154,8 @@ export function sourcesForPrompt(sources: PastSource[]): string {
   );
 }
 
-/** Short label for a source chip: "BSEK Class 10 Physics · 2016, 2019" or "BSEK Model Paper 2023 · Class 10 Physics". */
-export function sourceLabel(s: Pick<PastSource, "paperGrade" | "subject" | "years" | "model">) {
+/** Short label for a source chip: "BSEK Class 10 Physics · 2016, 2019", "BSEK Model Paper 2023 · Class 10 Physics" or "AKU-EB Model Paper 2026 · Class 9 Chemistry". */
+export function sourceLabel(s: Pick<PastSource, "paperGrade" | "subject" | "years" | "model" | "board">) {
+  if (s.board === "AKU-EB") return `AKU-EB Model Paper ${s.years.join(", ")} · Class ${s.paperGrade} ${s.subject}`;
   return s.model ? `BSEK Model Paper ${s.years.join(", ")} · Class ${s.paperGrade} ${s.subject}` : `BSEK Class ${s.paperGrade} ${s.subject} · ${s.years.join(", ")}`;
 }

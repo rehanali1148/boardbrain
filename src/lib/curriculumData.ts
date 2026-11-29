@@ -1,4 +1,5 @@
-import { PAST_QUESTIONS, pastMcqsAsPractice } from "./pastPapers";
+import { PAST_QUESTIONS, pastMcqsAsPractice, papersFor } from "./pastPapers";
+import { akuebTopics, type Board } from "./boards";
 // Verified Board Curriculum Data Engine for BoardBrain
 // Comprehensive Sindh (BSEK) & AKU-EB Board questions for Class 9 & Class 10
 
@@ -1131,3 +1132,49 @@ export function queryAiGuruKnowledge(question: string): {
     FALLBACK_QUESTIONS.push(...(pastMcqsAsPractice(Number(g), subj) as any));
   });
 })();
+
+/** AKU-EB practice bank: the AKU-EB model-paper MCQs (kept apart so BSEK practice never shows AKU-EB questions). */
+export const AKUEB_PRACTICE: QuestionItem[] = (() => {
+  const out: QuestionItem[] = [];
+  const combos = new Set(papersFor("AKU-EB").map((q) => `${q.topicGrade}|${q.subject}`));
+  combos.forEach((c) => {
+    const [g, subj] = c.split("|");
+    out.push(...(pastMcqsAsPractice(Number(g), subj, "AKU-EB") as any));
+  });
+  return out;
+})();
+
+/** The practice-question bank for a board. */
+export function questionBank(board: Board = "BSEK"): QuestionItem[] {
+  return board === "AKU-EB" ? AKUEB_PRACTICE : FALLBACK_QUESTIONS;
+}
+
+/** Find a practice question by id in either board's bank (used to mark answers). */
+export function findQuestion(id: string): QuestionItem | undefined {
+  return FALLBACK_QUESTIONS.find((q) => q.question_id === id) || AKUEB_PRACTICE.find((q) => q.question_id === id);
+}
+
+/** Chapter list for a board, with how many practice MCQs each really has. */
+export function chaptersFor(board: Board, subject: string, grade: number): ChapterItem[] {
+  const subClean = subject.charAt(0).toUpperCase() + subject.slice(1).toLowerCase();
+  const bank = questionBank(board).filter((q) => q.grade === grade && q.subject.toLowerCase() === subClean.toLowerCase());
+  const count = (name: string) => bank.filter((q) => q.chapter_name.toLowerCase() === name.toLowerCase()).length;
+  if (board === "AKU-EB") {
+    return akuebTopics(subClean, grade).map((t) => ({ chapter_name: t.name, question_count: count(t.name), subject: subClean, grade }));
+  }
+  return (FALLBACK_CHAPTERS[`${subClean}_${grade}`] || []).map((c) => ({ ...c, question_count: count(c.chapter_name) }));
+}
+
+/** Practice questions for a chapter (falls back to the whole subject of that class, never another subject or board). */
+export function questionsFor(board: Board, subject: string, grade: number, chapter?: string | null): QuestionItem[] {
+  const sub = subject.toLowerCase();
+  const bank = questionBank(board);
+  let matches = bank.filter((q) => q.grade === grade && q.subject.toLowerCase() === sub);
+  if (chapter && matches.length) {
+    const c = chapter.toLowerCase();
+    const ch = matches.filter((q) => q.chapter_name.toLowerCase().includes(c) || c.includes(q.chapter_name.toLowerCase()));
+    if (ch.length) matches = ch;
+  }
+  if (!matches.length) matches = bank.filter((q) => q.subject.toLowerCase() === sub);
+  return matches.length ? matches : bank.slice(0, 5);
+}

@@ -3,7 +3,8 @@
  * Deliberately has NO past-paper years or probabilities: those must come from real BSEK / AKU-EB papers,
  * which are not in the system yet. When real papers are added, fill `years_appeared` from them.
  */
-import { yearsForChapter } from "./pastPapers";
+import { yearsForChapter, papersFor } from "./pastPapers";
+import { akuebTopics, type Board } from "./boards";
 
 export interface RadarTopic {
   id: string;
@@ -66,10 +67,39 @@ export const RADAR_TOPICS: RadarTopic[] = [
   T(9, "Biology", "Solving a Biological Problem", "Steps of the scientific method", "Ordered steps with the malaria example.", "MCQ • Short"),
 ];
 
-export function radarFor(grade: number, subject: string): RadarTopic[] {
+export function radarFor(grade: number, subject: string, board: Board = "BSEK"): RadarTopic[] {
+  if (board === "AKU-EB") return akuebRadar(grade, subject);
   // Real years come from the typed BSEK papers in lib/pastPapers.ts (empty when a subject has none yet)
   return RADAR_TOPICS.filter((t) => t.grade === grade && t.subject.toLowerCase() === subject.toLowerCase()).map((t) => ({
     ...t,
     years_appeared: yearsForChapter(t.subject, t.chapter_name),
   }));
+}
+
+/**
+ * AKU-EB radar: ranked by AKU-EB's own published mark split (syllabus 2025 exam specification), not by guesses.
+ * years_appeared stays empty: there are no free AKU-EB past papers to count from.
+ */
+function akuebRadar(grade: number, subject: string): RadarTopic[] {
+  const subj = (subject.charAt(0).toUpperCase() + subject.slice(1).toLowerCase()) as RadarTopic["subject"];
+  const inModel = (name: string) => papersFor("AKU-EB").filter((q) => q.paperGrade === grade && q.subject === subj && q.chapter === name).length;
+  return akuebTopics(subj, grade)
+    .map((t) => ({ t, weight: t.mcqs + t.crq + (t.erq ? 3 : 0) }))
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 6)
+    .map(({ t }) => {
+      const paper2 = [t.crq ? `a ${t.crq}-mark short question (CRQ)` : "", t.erq ? "a share of a 5-6 mark long question (ERQ, either/or)" : ""].filter(Boolean).join(" and ");
+      const n = inModel(t.name);
+      return {
+        id: `akueb-${subj}-${grade}-${t.no}`.toLowerCase(),
+        grade,
+        subject: subj,
+        chapter_name: t.name,
+        question_summary: `${t.mcqs} of 40 MCQs${t.crq ? ` + ${t.crq}-mark CRQ` : ""}${t.erq ? " + long-question choice" : ""} (syllabus topic ${t.no})`,
+        why: `AKU-EB's syllabus gives this topic ${t.mcqs} of the 40 MCQs in Paper I${paper2 ? `, plus ${paper2} in Paper II` : ""}.` +
+          (n ? ` ${n} question${n > 1 ? "s" : ""} from the official model paper are in Practice.` : ""),
+        question_types: ["MCQ", t.crq ? "CRQ" : "", t.erq ? "ERQ" : ""].filter(Boolean).join(" • "),
+        years_appeared: [],
+      };
+    });
 }

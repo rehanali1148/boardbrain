@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import {
-  FALLBACK_CHAPTERS,
-  FALLBACK_QUESTIONS,
   FALLBACK_PRACTICALS,
-  QuestionItem
+  QuestionItem,
+  chaptersFor,
+  questionsFor,
+  findQuestion,
 } from "@/lib/curriculumData";
+import { parseBoard } from "@/lib/boards";
 import { generateExamPaper } from "@/lib/examGenerator";
 import { radarFor } from "@/lib/radarTopics";
 import { track as trackServer } from "@vercel/analytics/server";
@@ -16,6 +18,14 @@ import { listItems, putItem, countHits, storeHealth } from "@/lib/store";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
+
+/** Extra instructions for AKU-EB students (the base Guru prompt is written around BSEK). */
+const AKUEB_GUIDE =
+  "This student sits the AKU-EB SSC exam, NOT BSEK. AKU-EB's 2025 syllabus is built on student learning outcomes (SLOs) that start with a command word " +
+  "(define, describe, explain, compare, calculate, analyse, evaluate); answer in the style that command word asks for. " +
+  "AKU-EB papers: Paper I = 40 MCQs, many of them application or data based; Paper II = constructed-response questions (CRQs, short answers, calculations, diagrams) " +
+  "and extended-response questions (ERQs, either/or, 5-6 marks). Marks reward reasoning and correct use of data, not memorised paragraphs. " +
+  "Never mention BSEK 'Section A/B/C', BSEK past-paper years or the Karachi Board marking for this student.";
 
 /** About 200 characters of a textbook passage, starting at the sentence that mentions the question's words. */
 function excerpt(text: string, question: string) {
@@ -272,18 +282,8 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   if (path === "curriculum/chapters") {
     const grade = Number(url.searchParams.get("grade")) || 10;
     const rawSub = (url.searchParams.get("subject") || "Physics").trim();
-    const subClean = rawSub.charAt(0).toUpperCase() + rawSub.slice(1).toLowerCase();
-    const key = `${subClean}_${grade}`;
-    const chapters = FALLBACK_CHAPTERS[key] || [];
-    // Report how many MCQs the bank really holds per chapter (the static list carried invented counts).
-    return NextResponse.json(
-      chapters.map((c) => ({
-        ...c,
-        question_count: FALLBACK_QUESTIONS.filter(
-          (q) => q.grade === grade && q.subject.toLowerCase() === subClean.toLowerCase() && q.chapter_name.toLowerCase() === c.chapter_name.toLowerCase()
-        ).length,
-      }))
-    );
+    // Per-chapter counts are the MCQs the board's bank really holds (the static list carried invented counts).
+    return NextResponse.json(chaptersFor(parseBoard(url.searchParams.get("board")), rawSub, grade));
   }
 
   // 1b. Gold notes as students see them (read-only)
@@ -296,34 +296,16 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   // 2. Questions
   if (path === "curriculum/questions") {
     const grade = Number(url.searchParams.get("grade")) || 10;
-    const subject = (url.searchParams.get("subject") || "Physics").toLowerCase();
+    const subject = url.searchParams.get("subject") || "Physics";
     const chapter = url.searchParams.get("chapter_name");
-
-    let matches = FALLBACK_QUESTIONS.filter(
-      (q) => q.grade === grade && q.subject.toLowerCase() === subject
-    );
-
-    if (chapter && matches.length > 0) {
-      const chMatch = matches.filter(
-        (q) =>
-          q.chapter_name.toLowerCase().includes(chapter.toLowerCase()) ||
-          chapter.toLowerCase().includes(q.chapter_name.toLowerCase())
-      );
-      if (chMatch.length > 0) matches = chMatch;
-    }
-
-    if (matches.length === 0) {
-      matches = FALLBACK_QUESTIONS.filter((q) => q.subject.toLowerCase() === subject);
-    }
-
-    return NextResponse.json(matches.length > 0 ? matches : FALLBACK_QUESTIONS.slice(0, 5));
+    return NextResponse.json(questionsFor(parseBoard(url.searchParams.get("board")), subject, grade, chapter));
   }
 
   // 3. Radar
   if (path === "curriculum/radar") {
     const grade = Number(url.searchParams.get("grade")) || 10;
     const subject = url.searchParams.get("subject") || "Physics";
-    return NextResponse.json(radarFor(grade, subject));
+    return NextResponse.json(radarFor(grade, subject, parseBoard(url.searchParams.get("board"))));
   }
 
   // 4. Practicals
@@ -622,16 +604,19 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     // Gemini requires the conversation to start with a user turn
     while (history.length && history[0].role !== "user") history.shift();
     const grade = Number(body.class_grade) || 10;
-    const board = String(body.board || "BSEK").slice(0, 20);
+    const board = parseBoard(body.board);
     const profile = String(body.learner_profile || "").slice(0, 1200);
-    const context = `Student: Class ${grade}, ${board} board.\nLearner profile: ${profile || "none yet"}`;
-    // RAG: ground the answer in the real BSEK past papers (keyword search, runs inside this function)
-    const sources = retrievePast(message, { grade, k: 4 });
-    // ...and in the student's own Sindh textbook (encrypted text, unlocked by BB_TEXTBOOK_KEY; [] when off)
+    const context =
+      `Student: Class ${grade}, ${board === "AKU-EB" ? "AKU-EB (Aga Khan University Examination Board)" : "BSEK (Karachi Board)"}.\n` +
+      (board === "AKU-EB" ? AKUEB_GUIDE + "\n" : "") +
+      `Learner profile: ${profile || "none yet"}`;
+    // RAG: ground the answer in the board's own papers (keyword search, runs inside this function)
+    const sources = retrievePast(message, { grade, k: 4, board });
+    // ...and in the Sindh textbook (encrypted text, unlocked by BB_TEXTBOOK_KEY; [] when off)
     const textbook = retrieveTextbook(message, { grade, subject: sources[0]?.subject, k: 3 });
     try {
       const { data: answer, engine } = await aiJSON<any>({
-        system: [GURU_SYSTEM, context, textbookForPrompt(textbook), sourcesForPrompt(sources)].filter(Boolean).join("\n\n"),
+        system: [GURU_SYSTEM, context, textbookForPrompt(textbook, board), sourcesForPrompt(sources, board)].filter(Boolean).join("\n\n"),
         turns: [...history, { role: "user", text: message }],
         schema: GURU_SCHEMA,
         temperature: 0.35,
@@ -673,11 +658,14 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const grade = Number(body.grade) === 9 ? 9 : 10;
     const subject = ["Physics", "Chemistry", "Biology"].includes(body.subject) ? body.subject : "Physics";
     const chapter = String(body.chapter || "").slice(0, 100);
+    const aku = parseBoard(body.board) === "AKU-EB";
     const count = Math.min(Math.max(Number(body.count) || 5, 1), 8);
     try {
       const { data: out, engine } = await aiJSON<{ questions: any[] }>({
         system:
-          "You write accurate multiple-choice questions for Pakistani Matric students (Sindh Textbook Board syllabus, BSEK/AKU-EB). " +
+          (aku
+            ? "You write accurate multiple-choice questions in the style of the AKU-EB (Aga Khan University Examination Board) SSC Paper I, 2025 syllabus: clear stems, many application or data-based, four options A-D. "
+            : "You write accurate multiple-choice questions for Pakistani Matric students (Sindh Textbook Board syllabus, BSEK). ") +
           "Every question must have exactly one correct option, plausible distractors based on real student mistakes, and correct facts, values and SI units. " +
           "Do not claim questions come from past papers. Output JSON only.",
         turns: [
@@ -696,11 +684,11 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
         .slice(0, count)
         .map((q, i) => ({
           question_id: `AI-${subject.slice(0, 3).toUpperCase()}${grade}-${stamp}-${i}`,
-          board: "BSEK_KARACHI",
+          board: aku ? "AKUEB" : "BSEK_KARACHI",
           grade,
           subject,
           chapter_name: chapter,
-          section: "SECTION_A",
+          section: aku ? "PAPER_I_MCQ" : "SECTION_A",
           text_en: q.text_en,
           text_ur: q.text_ur || "",
           options_json: JSON.stringify({ A: q.A, B: q.B, C: q.C, D: q.D }),
@@ -754,7 +742,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const answers = body.answers || [];
     let score = 0;
     const results = answers.map((ans: any) => {
-      const q = FALLBACK_QUESTIONS.find((item) => item.question_id === ans.question_id);
+      const q = findQuestion(String(ans.question_id || ""));
       const isCorrect = q ? ans.selected_option.toUpperCase() === q.correct_option.toUpperCase() : true;
       if (isCorrect) {
         score += 1;

@@ -29,7 +29,9 @@ export function normaliseNumbers(text: string): string {
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (s) => "^" + s.split("").map((c) => SUPERSCRIPT[c]).join(""))
     .replace(/−|–/g, "-")
     .replace(/[µμ]/g, "u")
-    .replace(/[ΩΏ]/g, " ohm");
+    .replace(/[ΩΏ]/g, " ohm")
+    // "4,000 kg" is four thousand (thousands separators)
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
 }
 
 interface Qty { kind: Kind; value: number; raw: string }
@@ -644,6 +646,16 @@ export function solveNumerical(question: string): GuruCard | null {
     const M = molarMass(formula)!;
     const mass = one("mass");
     const moles = one("moles");
+    const vol = one("volume");
+    if (mass && !moles && vol && has(t, "molarity", "molar concentration")) {
+      const g = mass.value * 1000;
+      const n = g / M;
+      const molarity = n / vol.value;
+      return card(`Molarity of ${formula} solution`, [`Mass of ${formula} = ${fmt(g)} g`, `Molar mass of ${formula} = ${fmt(M)} g/mol`, `Volume of solution = ${fmt(vol.value)} dm³`], "molarity (M)",
+        "n = mass / molar mass ;  M = n / volume (dm³)", [`n = ${fmt(g)} / ${fmt(M)} = ${fmt(n)} mol`, `M = ${fmt(n)} / ${fmt(vol.value)} = ${fmt(molarity)} mol dm⁻³`],
+        `${fmt(molarity)} mol dm⁻³ (${fmt(molarity)} M)`, "mol dm⁻³", "Change cm³ to dm³ (÷ 1000) before dividing.", "What mass is needed for 1 dm³ of the same solution?",
+        "Pehle moles nikalo, phir volume (dm³) se divide karo.", roman);
+    }
     if (mass && !moles) {
       const g = mass.value * 1000;
       const n = g / M;
@@ -750,7 +762,8 @@ export function solveNumerical(question: string): GuruCard | null {
     const res = (V.value * V.value) / Pw.value;
     return card("Resistance from power and voltage", [`P = ${fmt(Pw.value)} W`, `V = ${fmt(V.value)} V`], "resistance (R)", "P = V² / R  →  R = V² / P", [`R = (${fmt(V.value)})² / ${fmt(Pw.value)} = ${fmt(res)} Ω`], `R = ${fmt(res)} Ω`, "Ω (ohm)", "Square the voltage first.", "What current does it draw?", "Voltage ka square ÷ power.", roman);
   }
-  if (Pw && one("time") && has(t, "energy", "kwh", "units", "bill")) {
+  // One appliance only: several appliances or a monthly bill need more steps than this card shows
+  if (Pw && one("time") && has(t, "energy", "kwh", "units", "bill") && all("power").length === 1 && !has(t, "bulbs", "fans", "month", "cost of 1 unit") && !/\brs\.?\s*\d/.test(t)) {
     const hrs = one("time")!.value / 3600;
     const kwh = (Pw.value / 1000) * hrs;
     return card("Electrical energy (kWh)", [`P = ${fmt(Pw.value)} W = ${fmt(Pw.value / 1000)} kW`, `t = ${fmt(hrs)} h`], "energy in kWh (units)", "E = P × t", [`E = ${fmt(Pw.value / 1000)} kW × ${fmt(hrs)} h = ${fmt(kwh)} kWh`], `${fmt(kwh)} kWh (units)`, "kWh", "Convert W to kW and time to hours for kWh.", "What is the cost at Rs 50 per unit?", "kW × ghante = units.", roman);
@@ -826,6 +839,8 @@ export function solveNumerical(question: string): GuruCard | null {
   }
 
   // --- Kinematics ---
+  // A journey in stages (a break, "the rest of the distance", several times) needs more than one formula: stay silent
+  if (has(t, "break", "rest of the distance", "rest of the journey", "rest of the way") && all("time").length > 1) return null;
   const vels = all("velocity"), tm = one("time"), acc = one("accel"), dist = one("length");
   let vi: number | null = null, vf: number | null = null;
   if (vels.length >= 2) { vi = vels[0].value; vf = vels[1].value; }
@@ -869,6 +884,14 @@ export function solveNumerical(question: string): GuruCard | null {
   if (mass && has(t, "weight", "wazan") && !force) {
     const g = gFrom(t);
     return card("Weight", [`m = ${fmt(mass.value)} kg`, `g = ${g} m/s²`], "weight (W)", "W = m g", [`W = ${fmt(mass.value)} × ${g} = ${fmt(mass.value * g)} N`], `W = ${fmt(mass.value * g)} N`, "N", "Mass is in kg, weight is a force in N. Do not mix them up.", "What would the weight be on the Moon (g = 1.6 m/s²)?", "Mass × g.", roman);
+  }
+  if (mass && vels.length && has(t, "momentum") && has(t, "bounce", "rebound", "comes back", "back with")) {
+    // Bouncing back reverses the velocity: Δp = m v − m(−u) = m (v + u)
+    const u = Math.abs(vels[0].value), v = Math.abs((vels[1] || vels[0]).value);
+    const dp = mass.value * (u + v);
+    return card("Change in momentum (bouncing back)", [`m = ${fmt(mass.value)} kg`, `u = +${fmt(u)} m/s (towards the wall)`, `v = −${fmt(v)} m/s (back from the wall)`], "change in momentum (Δp)", "Δp = m v − m u",
+      [`Δp = ${fmt(mass.value)} × (−${fmt(v)}) − ${fmt(mass.value)} × ${fmt(u)} = −${fmt(dp)} N s`], `|Δp| = ${fmt(dp)} N s`, "N s (or kg m/s)",
+      "The velocity changes direction, so the change is m(v + u), not m(v − u). The minus sign only shows the direction.", "What average force acts if the contact lasts 0.1 s?", "Wapas aaye to dono velocities jama karo, phir mass se multiply.", roman);
   }
   if (mass && vels.length && has(t, "momentum")) {
     const p = mass.value * vels[0].value;
