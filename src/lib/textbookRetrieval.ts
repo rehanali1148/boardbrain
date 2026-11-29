@@ -96,7 +96,7 @@ export function retrieveTextbook(question: string, opts: { grade?: number; subje
       covered += idf;
       score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avgLen)));
     }
-    if (covered / idfTotal < 0.55) continue;
+    if (covered / idfTotal < 0.5) continue;
     // Prefer the student's own class and the science subject being discussed
     if (opts.grade && (d.p.g === opts.grade || d.p.g === 0)) score *= 1.2;
     if (opts.subject && d.p.s === opts.subject) score *= 1.25;

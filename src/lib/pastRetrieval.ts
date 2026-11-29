@@ -31,7 +31,10 @@ const STOP = new Set(
     "krna krte hum aap ap mujhe muje raha rahi rahe hota hoti hote hua hui hue jata jati jate wala wali wale kuch koi bhi sab acha achha " +
     "matlab yani bata bataye bataen samjha samjhay samjhaen sawal jawab chahiye likh likho likhein likhen likhna likhe likhain " +
     "board exam paper important imp aata aati aate ata ati ate parhna parho padhna yaad tarika tareeqa asaan aasan lafz lafzon alfaz " +
-    "tarah hal karun karen karein kren parta padta parti padti lagta lagti batao samjhao")
+    "tarah hal karun karen karein kren parta padta parti padti lagta lagti batao samjhao " +
+    "kis kise kisi kaun kon konsa konsi kaunsa kaunsi kahan kidhar kaam kam karta karti krta krti kia kiya kiye liye lie wajah " +
+    "sakta sakti sakte skta hy hai hain he ho hon hona hogi hoga honge nahi nahin nhi na zara thoda thora sirf bas abhi phir fir " +
+    "dono teeno saath sath andar bahar upar neeche niche zyada ziada matlb maloom pata chalta chalti diya diye gaya gayi gaye")
     .split(" ")
 );
 
