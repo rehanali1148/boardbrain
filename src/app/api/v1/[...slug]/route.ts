@@ -9,6 +9,7 @@ import {
 import { generateExamPaper } from "@/lib/examGenerator";
 import { radarFor } from "@/lib/radarTopics";
 import { track as trackServer } from "@vercel/analytics/server";
+import { retrievePast, sourcesForPrompt } from "@/lib/pastRetrieval";
 import { aiEnabled, aiJSON, rateLimited, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
 
 // AI calls can take several seconds
@@ -591,15 +592,22 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const board = String(body.board || "BSEK").slice(0, 20);
     const profile = String(body.learner_profile || "").slice(0, 1200);
     const context = `Student: Class ${grade}, ${board} board.\nLearner profile: ${profile || "none yet"}`;
+    // RAG: ground the answer in the real BSEK past papers (keyword search, runs inside this function)
+    const sources = retrievePast(message, { grade, k: 4 });
     try {
       const { data: answer, engine } = await aiJSON<any>({
-        system: `${GURU_SYSTEM}\n\n${context}`,
+        system: `${GURU_SYSTEM}\n\n${context}\n\n${sourcesForPrompt(sources)}`,
         turns: [...history, { role: "user", text: message }],
         schema: GURU_SCHEMA,
         temperature: 0.35,
       });
       await logAiUse("guru", engine);
-      return NextResponse.json({ ...answer, source: "ai", engine: providerOf(engine) });
+      return NextResponse.json({
+        ...answer,
+        source: "ai",
+        engine: providerOf(engine),
+        past_sources: sources.slice(0, 3).map(({ score, ...s }) => s),
+      });
     } catch (e: any) {
       const msg = String(e?.message || "");
       await logAiUse("guru", "failed", msg);

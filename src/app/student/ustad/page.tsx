@@ -7,6 +7,7 @@ import { learnerSummaryForAI, recordGuruQuestion } from "@/lib/learnerModel";
 import { solveNumerical } from "@/lib/guruSolver";
 import { matchBank } from "@/lib/guruBank";
 import { queryAiGuruKnowledge } from "@/lib/curriculumData";
+import { retrievePast, sourceLabel, type PastSource } from "@/lib/pastRetrieval";
 import { OPEN_PILOT, feedbackHref } from "@/lib/pilot";
 import { track } from "@vercel/analytics";
 import KaTeXRenderer from "@/components/math/KaTeXRenderer";
@@ -29,6 +30,8 @@ interface Message {
   text: string;
   isAi?: boolean;
   misconception?: string;
+  /** Real BSEK past-paper questions related to this answer (RAG sources) */
+  pastSources?: Omit<PastSource, "score">[];
   structuredData?: {
     headline: string;
     explanation: string;
@@ -113,6 +116,7 @@ export default function SocraticUstadPage() {
         {
           role: "ustad",
           text: `${local.headline}\n\n${local.explanation}`,
+          pastSources: retrievePast(text, { grade: user?.class_grade, k: 3 }),
           structuredData: {
             headline: local.headline,
             explanation: local.explanation,
@@ -146,6 +150,7 @@ export default function SocraticUstadPage() {
           text: `${ai.headline}\n\n${explanation}`,
           isAi: true,
           misconception: ai.misconception_spotted || "",
+          pastSources: Array.isArray(ai.past_sources) ? ai.past_sources : [],
           structuredData: {
             headline: ai.headline,
             explanation,
@@ -175,6 +180,7 @@ export default function SocraticUstadPage() {
       {
         role: "ustad",
         text: `${knowledge.headline}\n\n${knowledge.explanation}`,
+        pastSources: retrievePast(text, { grade: user?.class_grade, k: 3 }),
         structuredData: knowledge,
       },
     ]);
@@ -340,6 +346,29 @@ export default function SocraticUstadPage() {
                           {m.structuredData.challengeQuestion}
                         </p>
                       </div>
+
+                      {/* RAG sources: the real past-paper questions this answer is grounded in */}
+                      {m.pastSources && m.pastSources.length > 0 && (
+                        <div className="p-3 bg-slate-950/60 border border-amber-500/30 rounded-xl space-y-2">
+                          <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1">
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Asked in the Karachi Board (real past papers)</span>
+                          </span>
+                          {m.pastSources.map((s, si) => (
+                            <div key={si} className="text-[11px] text-slate-300 leading-snug">
+                              <span className="font-mono font-bold text-amber-300">{sourceLabel(s)}</span>
+                              <span className="text-slate-500"> · {s.section === "A" ? "MCQ" : s.section === "B" ? "Short Q" : "Long Q"}</span>
+                              <p className="text-slate-200">
+                                {s.text}
+                                {s.answer ? <span className="text-emerald-400"> → {s.answer}</span> : null}
+                              </p>
+                            </div>
+                          ))}
+                          <a href="/student/past-papers" className="inline-block text-[10px] font-bold text-sky-400 underline">
+                            Open the full past papers →
+                          </a>
+                        </div>
+                      )}
 
                       {/* Was this helpful? (counted anonymously for the pilot report) */}
                       <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400">
