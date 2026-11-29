@@ -9,10 +9,12 @@
 
 import { createClient } from "redis";
 
-const url = () => (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "").replace(/\/+$/, "");
-const token = () => process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || "";
+/** An env var by exact name, or with the custom prefix Vercel lets you add when connecting a store (e.g. BOARDBRAIN_REDIS_URL). */
+const env = (suffix: string) => process.env[suffix] || Object.entries(process.env).find(([k, v]) => v && k.endsWith(`_${suffix}`))?.[1] || "";
+const url = () => (env("UPSTASH_REDIS_REST_URL") || env("KV_REST_API_URL")).replace(/\/+$/, "");
+const token = () => env("UPSTASH_REDIS_REST_TOKEN") || env("KV_REST_API_TOKEN");
 /** Vercel's Redis (Redis Cloud) and other providers give one connection string instead of a REST API. */
-const redisUrl = () => [process.env.REDIS_URL, process.env.KV_URL].find((u) => u && /^rediss?:\/\//.test(u)) || "";
+const redisUrl = () => [env("REDIS_URL"), env("KV_URL")].find((u) => /^rediss?:\/\//.test(u)) || "";
 const PREFIX = "bb:";
 
 const mode = (): "rest" | "tcp" | "memory" => (url() && token() ? "rest" : redisUrl() ? "tcp" : "memory");
