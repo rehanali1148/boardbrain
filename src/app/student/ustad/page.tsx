@@ -201,6 +201,18 @@ export default function SocraticUstadPage() {
     setIsTyping(false);
   };
 
+  // "Ask the AI Guru" from a past paper opens /student/ustad?q=<question>: ask it once, straight away
+  const askedFromLink = useRef(false);
+  useEffect(() => {
+    if (askedFromLink.current) return;
+    const fromLink = new URLSearchParams(window.location.search).get("q");
+    if (fromLink) {
+      askedFromLink.current = true;
+      handleSend(fromLink.slice(0, 1500));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleEscalateToTeacher = async () => {
     try {
       const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.text || "General Board Query";

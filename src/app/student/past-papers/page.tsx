@@ -3,8 +3,9 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useAuth } from "@/lib/authContext";
 import { PAST_QUESTIONS, pastPaperIndex } from "@/lib/pastPapers";
-import { ScrollText, Eye, EyeOff } from "lucide-react";
+import { ScrollText, Eye, EyeOff, Calculator, Sparkles } from "lucide-react";
 import { track } from "@vercel/analytics";
+import { solveNumerical } from "@/lib/guruSolver";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -16,6 +17,7 @@ export default function PastPapersPage() {
   const [year, setYear] = useState<number | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
   const [picked, setPicked] = useState<Record<string, string>>({});
+  const [openSolution, setOpenSolution] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (user?.class_grade) setGrade(user.class_grade);
@@ -125,14 +127,39 @@ export default function PastPapersPage() {
               s.list.length > 0 && (
                 <div key={s.label} className="space-y-2">
                   <h3 className="font-bold text-sm border-b border-black pb-1">{s.label}</h3>
-                  {s.list.map((q) => (
-                    <div key={q.id} className="text-sm">
-                      <p>
-                        <b>Q{q.qno}.</b> {q.text} {q.marks ? <span className="font-sans text-xs font-bold">[{q.marks}]</span> : null}
-                      </p>
-                      <p className="text-[10px] font-sans text-gray-500">Chapter: {q.chapter}</p>
-                    </div>
-                  ))}
+                  {s.list.map((q) => {
+                    const solution = solveNumerical(q.text);
+                    const open = !!openSolution[q.id];
+                    return (
+                      <div key={q.id} className="text-sm">
+                        <p>
+                          <b>Q{q.qno}.</b> {q.text} {q.marks ? <span className="font-sans text-xs font-bold">[{q.marks}]</span> : null}
+                        </p>
+                        <div className="no-print flex flex-wrap items-center gap-2 font-sans text-[10px] text-gray-500">
+                          <span>Chapter: {q.chapter}</span>
+                          {solution && (
+                            <button
+                              onClick={() => {
+                                setOpenSolution((o) => ({ ...o, [q.id]: !open }));
+                                if (!open) try { track("past_paper_solution", { cls: grade, subject: q.subject, year: q.year }); } catch {}
+                              }}
+                              className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-700 text-white font-bold"
+                            >
+                              <Calculator className="w-3 h-3" /> {open ? "Hide solution" : "Show solution"}
+                            </button>
+                          )}
+                          <a href={`/student/ustad?q=${encodeURIComponent(q.text)}`} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
+                            <Sparkles className="w-3 h-3" /> Ask the AI Guru
+                          </a>
+                        </div>
+                        {solution && open && (
+                          <pre className="mt-1 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-[11px] leading-relaxed font-mono whitespace-pre-wrap text-gray-900">
+                            {solution.explanation}
+                          </pre>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )
           )}
