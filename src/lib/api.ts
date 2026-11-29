@@ -384,6 +384,24 @@ export async function askGuru(payload: {
   return fetchWithAuth("/student/guru", { method: "POST", body: JSON.stringify(payload) });
 }
 
+export interface TextbookRef {
+  subject: string;
+  grade: number;
+  page: string;
+  unit: string;
+  excerpt: string;
+}
+
+/** Sindh textbook pages related to a question (empty when the textbook search is off or nothing matches). */
+export async function getTextbookSources(message: string, class_grade: number, subject?: string): Promise<TextbookRef[]> {
+  try {
+    const d = await fetchWithAuth("/student/textbook-sources", { method: "POST", body: JSON.stringify({ message, class_grade, subject }) });
+    return Array.isArray(d?.textbook_sources) ? d.textbook_sources : [];
+  } catch {
+    return [];
+  }
+}
+
 /** True when the server has an AI engine configured. */
 export async function getAiStatus(): Promise<boolean> {
   try {

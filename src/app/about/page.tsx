@@ -50,6 +50,10 @@ export default function AboutPage() {
           were worked out and checked by BoardBrain; questions that were unclear on the scan were left out. If you find a
           mistake, please tell us.
         </p>
+        <p>
+          The AI Guru also points you to the page of your Sindh Textbook Board book that explains the topic. These page
+          references come from the English-medium Class 9 and 10 books; page numbers marked &quot;about&quot; are estimates.
+        </p>
       </section>
 
       <section className="space-y-2">

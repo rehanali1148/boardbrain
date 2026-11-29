@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/authContext";
-import { escalateDoubt, askGuru } from "@/lib/api";
+import { escalateDoubt, askGuru, getTextbookSources, type TextbookRef } from "@/lib/api";
 import { learnerSummaryForAI, recordGuruQuestion } from "@/lib/learnerModel";
 import { solveNumerical } from "@/lib/guruSolver";
 import { matchBank } from "@/lib/guruBank";
@@ -32,6 +32,8 @@ interface Message {
   misconception?: string;
   /** Real BSEK past-paper questions related to this answer (RAG sources) */
   pastSources?: Omit<PastSource, "score">[];
+  /** Pages of the student's Sindh textbook that explain this topic (textbook RAG) */
+  textbookSources?: TextbookRef[];
   structuredData?: {
     headline: string;
     explanation: string;
@@ -93,6 +95,14 @@ export default function SocraticUstadPage() {
     }
   };
 
+  /** Instant answers come from the phone; fetch the matching textbook pages afterwards and add them to that answer. */
+  const attachTextbook = (msgIndex: number, question: string, subject?: string) => {
+    getTextbookSources(question, user?.class_grade || 10, subject).then((refs) => {
+      if (!refs.length) return;
+      setMessages((list) => list.map((m, i) => (i === msgIndex && m.role === "ustad" ? { ...m, textbookSources: refs } : m)));
+    });
+  };
+
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || inputText).trim();
     if (!text || isTyping) return;
@@ -111,12 +121,14 @@ export default function SocraticUstadPage() {
       /* analytics off */
     }
     if (local) {
+      const past = retrievePast(text, { grade: user?.class_grade, k: 3 });
+      attachTextbook(newMsgs.length, text, past[0]?.subject);
       setMessages([
         ...newMsgs,
         {
           role: "ustad",
           text: `${local.headline}\n\n${local.explanation}`,
-          pastSources: retrievePast(text, { grade: user?.class_grade, k: 3 }),
+          pastSources: past,
           structuredData: {
             headline: local.headline,
             explanation: local.explanation,
@@ -151,6 +163,7 @@ export default function SocraticUstadPage() {
           isAi: true,
           misconception: ai.misconception_spotted || "",
           pastSources: Array.isArray(ai.past_sources) ? ai.past_sources : [],
+          textbookSources: Array.isArray(ai.textbook_sources) ? ai.textbook_sources : [],
           structuredData: {
             headline: ai.headline,
             explanation,
@@ -175,6 +188,7 @@ export default function SocraticUstadPage() {
 
     // 2. Built-in answer cards (used when the AI is off)
     const knowledge = queryAiGuruKnowledge(text);
+    attachTextbook(newMsgs.length, text);
     setMessages([
       ...newMsgs,
       {
@@ -346,6 +360,25 @@ export default function SocraticUstadPage() {
                           {m.structuredData.challengeQuestion}
                         </p>
                       </div>
+
+                      {/* Textbook RAG: where to read this in the student's own Sindh textbook */}
+                      {m.textbookSources && m.textbookSources.length > 0 && (
+                        <div className="p-3 bg-slate-950/60 border border-emerald-500/30 rounded-xl space-y-2">
+                          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                            <BookOpen className="w-3.5 h-3.5" />
+                            <span>Read it in your Sindh textbook</span>
+                          </span>
+                          {m.textbookSources.map((t, ti) => (
+                            <div key={ti} className="text-[11px] text-slate-300 leading-snug">
+                              <span className="font-bold text-emerald-300">
+                                {t.subject} {t.grade ? `Class ${t.grade}` : "Class 9-10"} · {t.page.replace("~", "about ")}
+                              </span>
+                              {t.unit && <span className="text-slate-500"> · {t.unit}</span>}
+                              <p className="text-slate-400 italic">&ldquo;{t.excerpt}&rdquo;</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
                       {/* RAG sources: the real past-paper questions this answer is grounded in */}
                       {m.pastSources && m.pastSources.length > 0 && (

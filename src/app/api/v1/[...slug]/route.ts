@@ -10,10 +10,22 @@ import { generateExamPaper } from "@/lib/examGenerator";
 import { radarFor } from "@/lib/radarTopics";
 import { track as trackServer } from "@vercel/analytics/server";
 import { retrievePast, sourcesForPrompt } from "@/lib/pastRetrieval";
+import { retrieveTextbook, textbookForPrompt } from "@/lib/textbookRetrieval";
 import { aiEnabled, aiJSON, rateLimited, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
+
+/** About 200 characters of a textbook passage, starting at the sentence that mentions the question's words. */
+function excerpt(text: string, question: string) {
+  const words = question.toLowerCase().match(/[a-z]{4,}/g) || [];
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  let start = sentences.findIndex((s) => words.some((w) => s.toLowerCase().includes(w)));
+  if (start < 0) start = 0;
+  let out = "";
+  for (let i = start; i < sentences.length && out.length < 200; i++) out += (out ? " " : "") + sentences[i];
+  return out.length > 240 ? out.slice(0, 237).replace(/\s+\S*$/, "") + "…" : out;
+}
 
 /** "groq:llama-3.3-70b" -> "groq"; Gemini engines are bare model names. */
 function providerOf(engine: string) {
@@ -594,9 +606,11 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const context = `Student: Class ${grade}, ${board} board.\nLearner profile: ${profile || "none yet"}`;
     // RAG: ground the answer in the real BSEK past papers (keyword search, runs inside this function)
     const sources = retrievePast(message, { grade, k: 4 });
+    // ...and in the student's own Sindh textbook (encrypted text, unlocked by BB_TEXTBOOK_KEY; [] when off)
+    const textbook = retrieveTextbook(message, { grade, subject: sources[0]?.subject, k: 3 });
     try {
       const { data: answer, engine } = await aiJSON<any>({
-        system: `${GURU_SYSTEM}\n\n${context}\n\n${sourcesForPrompt(sources)}`,
+        system: [GURU_SYSTEM, context, textbookForPrompt(textbook), sourcesForPrompt(sources)].filter(Boolean).join("\n\n"),
         turns: [...history, { role: "user", text: message }],
         schema: GURU_SCHEMA,
         temperature: 0.35,
@@ -607,12 +621,26 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
         source: "ai",
         engine: providerOf(engine),
         past_sources: sources.slice(0, 3).map(({ score, ...s }) => s),
+        // Short excerpts only: the page shows where to read, not the book itself
+        textbook_sources: textbook.map((t) => ({ subject: t.subject, grade: t.grade, page: t.page, unit: t.unit, excerpt: excerpt(t.text, message) })),
       });
     } catch (e: any) {
       const msg = String(e?.message || "");
       await logAiUse("guru", "failed", msg);
       return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
     }
+  }
+
+  // 2b-ii. Textbook pages for an answer that came from the instant (no-AI) answers
+  if (path === "student/textbook-sources") {
+    if (limited("textbook", req, 30, 900)) return NextResponse.json({ textbook_sources: [] });
+    const message = String(body.message || "").slice(0, 500).trim();
+    const grade = Number(body.class_grade) || 10;
+    const subject = ["Physics", "Chemistry", "Biology"].includes(body.subject) ? body.subject : undefined;
+    const found = message ? retrieveTextbook(message, { grade, subject, k: 2 }) : [];
+    return NextResponse.json({
+      textbook_sources: found.map((t) => ({ subject: t.subject, grade: t.grade, page: t.page, unit: t.unit, excerpt: excerpt(t.text, message) })),
+    });
   }
 
   // 2c. AI practice MCQs for a chapter (clearly labelled as AI practice, never as past-paper questions)
