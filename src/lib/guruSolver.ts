@@ -14,6 +14,9 @@ export interface GuruCard {
   source: "solver" | "bank";
 }
 
+/** g in m/s²: 9.8 as the Karachi Board uses (BSEK 2021: 5 kg -> 49 N), or 10 when the question says "g = 10". */
+const gFrom = (t: string) => (/\bg\s*=\s*10(?![.\d])/.test(t) ? 10 : 9.8);
+
 type Kind =
   | "velocity" | "accel" | "time" | "mass" | "force" | "energy" | "power" | "voltage" | "current"
   | "resistance" | "length" | "charge" | "frequency" | "moles" | "volume" | "area" | "pressure";
@@ -334,8 +337,8 @@ export function solveNumerical(question: string): GuruCard | null {
   // --- Simple pendulum ---
   if (has(t, "pendulum", "pendolum", "time period") && one("length") && !one("time")) {
     const L = one("length")!.value;
-    const g = /g\s*=\s*9\.8/.test(t) ? 9.8 : 10;
-    const T = 2 * Math.PI * Math.sqrt(L / g);
+    const g = gFrom(t);
+    const T = 2 * 3.14 * Math.sqrt(L / g); // 3.14, as in the working shown to the student
     return card("Time period of a simple pendulum", [`L = ${fmt(L)} m`, `g = ${g} m/s²`], "time period (T)", "T = 2π √(L / g)", [`T = 2 × 3.14 × √(${fmt(L)} / ${g})`, `T = ${fmt(T)} s`], `T = ${fmt(T)} s`, "s (second)",
       "The mass of the bob does not appear in the formula: changing it does not change T.", "What happens to T if the length is made 4 times longer?", "Length ko g se divide karo, square root lo, 2π se multiply karo.", roman);
   }
@@ -394,7 +397,7 @@ export function solveNumerical(question: string): GuruCard | null {
     return card("Acceleration (Newton's second law)", [`F = ${fmt(force.value)} N`, `m = ${fmt(mass.value)} kg`], "acceleration (a)", "F = m a → a = F / m", [`a = ${fmt(force.value)} / ${fmt(mass.value)} = ${fmt(a)} m/s²`], `a = ${fmt(a)} m/s²`, "m/s²", "Write F = ma first, then rearrange.", "What force gives the same mass an acceleration of 5 m/s²?", "Force ÷ mass.", roman);
   }
   if (mass && has(t, "weight", "wazan") && !force) {
-    const g = /g\s*=\s*9\.8/.test(t) ? 9.8 : 10;
+    const g = gFrom(t);
     return card("Weight", [`m = ${fmt(mass.value)} kg`, `g = ${g} m/s²`], "weight (W)", "W = m g", [`W = ${fmt(mass.value)} × ${g} = ${fmt(mass.value * g)} N`], `W = ${fmt(mass.value * g)} N`, "N", "Mass is in kg, weight is a force in N. Do not mix them up.", "What would the weight be on the Moon (g = 1.6 m/s²)?", "Mass × g.", roman);
   }
   if (mass && vels.length && has(t, "momentum")) {
@@ -408,7 +411,7 @@ export function solveNumerical(question: string): GuruCard | null {
     return card("Kinetic energy", [`m = ${fmt(mass.value)} kg`, `v = ${fmt(vels[0].value)} m/s`], "kinetic energy (K.E.)", "K.E. = ½ m v²", [`K.E. = ½ × ${fmt(mass.value)} × (${fmt(vels[0].value)})²`, `K.E. = ${fmt(KE)} J`], `K.E. = ${fmt(KE)} J`, "J (joule)", "Square the velocity before multiplying by the mass.", "What happens to K.E. if the speed is doubled?", "Aadhi mass × velocity ka square.", roman);
   }
   if (mass && dist && has(t, "potential", "p.e", "height", "unchai")) {
-    const g = /g\s*=\s*9\.8/.test(t) ? 9.8 : 10;
+    const g = gFrom(t);
     const PE = mass.value * g * dist.value;
     return card("Potential energy", [`m = ${fmt(mass.value)} kg`, `h = ${fmt(dist.value)} m`, `g = ${g} m/s²`], "potential energy (P.E.)", "P.E. = m g h", [`P.E. = ${fmt(mass.value)} × ${g} × ${fmt(dist.value)} = ${fmt(PE)} J`], `P.E. = ${fmt(PE)} J`, "J (joule)", "Height must be in metres.", "What speed would it have just before hitting the ground?", "Mass × g × unchai.", roman);
   }

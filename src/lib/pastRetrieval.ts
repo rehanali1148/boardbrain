@@ -6,6 +6,7 @@
  */
 import { PAST_QUESTIONS, type PastQuestion } from "./pastPapers";
 import { normalise } from "./guruBank";
+import { buildBm25, searchBm25, type Bm25Index } from "./bm25";
 
 export interface PastSource {
   text: string;
@@ -53,30 +54,11 @@ export function tokens(text: string): string[] {
     .map(stem);
 }
 
-interface Doc {
-  q: PastQuestion;
-  tf: Map<string, number>;
-  len: number;
-}
+let index: Bm25Index<PastQuestion> | null = null;
 
-let index: { docs: Doc[]; df: Map<string, number>; avgLen: number } | null = null;
-
-function buildIndex() {
-  if (index) return index;
-  const docs: Doc[] = [];
-  const df = new Map<string, number>();
-  for (const q of PAST_QUESTIONS) {
-    // Question wording counts double; options and chapter help short or numeric questions match
-    const toks = [...tokens(q.text), ...tokens(q.text), ...tokens((q.options || []).join(" ")), ...tokens(q.chapter)];
-    const tf = new Map<string, number>();
-    for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
-    tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1));
-    docs.push({ q, tf, len: toks.length });
-  }
-  const avgLen = docs.reduce((s, d) => s + d.len, 0) / Math.max(docs.length, 1);
-  index = { docs, df, avgLen };
-  return index;
-}
+// Question wording counts double; options and chapter help short or numeric questions match
+const buildIndex = () =>
+  (index ??= buildBm25(PAST_QUESTIONS, (q) => [...tokens(q.text), ...tokens(q.text), ...tokens((q.options || []).join(" ")), ...tokens(q.chapter)]));
 
 const sameWording = (a: string, b: string) => {
   const A = new Set(tokens(a)), B = new Set(tokens(b));
@@ -91,54 +73,25 @@ const sameWording = (a: string, b: string) => {
  * Returns [] when nothing is clearly related, so the caller never shows a weak "source".
  */
 export function retrievePast(question: string, opts: { grade?: number; subject?: string; k?: number } = {}): PastSource[] {
-  const { docs, df, avgLen } = buildIndex();
+  const idx = buildIndex();
   const qToks = Array.from(new Set(tokens(question)));
-  if (!qToks.length) return [];
-  const N = docs.length, k1 = 1.4, b = 0.75;
-
-  const idfOf = (t: string) => {
-    const n = df.get(t) || 0;
-    return Math.log(1 + (N - n + 0.5) / (n + 0.5));
-  };
-  const knownToks = qToks.filter((t) => df.has(t));
-  const known = knownToks.length;
-  if (!known) return [];
-  // A subject word the papers never use (e.g. "chatelier") weighs against a match as heavily as the rarest word,
-  // so "Le Chatelier's principle" does not match every question containing "principle"
-  // (a fixed, moderate weight, because an unknown word may also be a Roman Urdu filler we do not list)
-  const idfTotal = qToks.reduce((s, t) => s + (df.has(t) ? idfOf(t) : 3), 0);
-
-  const scored: { d: Doc; score: number; hit: number }[] = [];
-  for (const d of docs) {
-    // At least ~half of the question's meaning (weighted by how distinctive each word is) must be in the paper question
-    let covered = 0;
-    for (const t of knownToks) if (d.tf.has(t)) covered += idfOf(t);
-    if (covered / idfTotal < 0.5) continue;
-    let score = 0, hit = 0;
-    for (const t of qToks) {
-      const f = d.tf.get(t);
-      if (!f) continue;
-      hit++;
-      const n = df.get(t) || 0;
-      const idf = Math.log(1 + (N - n + 0.5) / (n + 0.5));
-      score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avgLen)));
-    }
-    if (!hit) continue;
-    // Enough of the question must be covered: 1 word for 1-2 word questions, otherwise at least 2 and half
-    const need = known <= 2 ? 1 : Math.max(2, Math.ceil(known * 0.4));
-    if (hit < need) continue;
-    if (opts.grade && d.q.topicGrade === opts.grade) score *= 1.15;
-    if (opts.subject && d.q.subject === opts.subject) score *= 1.15;
-    scored.push({ d, score, hit });
-  }
+  // Enough question words must match: 1 for 1-2 word questions, otherwise at least 2 and 40%
+  const known = qToks.filter((t) => idx.df.has(t)).length;
+  const need = known <= 2 ? 1 : Math.max(2, Math.ceil(known * 0.4));
+  const scored = searchBm25(idx, qToks)
+    .filter((r) => r.hit >= need)
+    .map(({ item: q, score }) => {
+      if (opts.grade && q.topicGrade === opts.grade) score *= 1.15;
+      if (opts.subject && q.subject === opts.subject) score *= 1.15;
+      return { q, score };
+    });
   scored.sort((x, y) => y.score - x.score);
   if (!scored.length || scored[0].score < 4) return [];
 
   const top = scored[0].score;
   const out: PastSource[] = [];
-  for (const { d, score } of scored) {
+  for (const { q, score } of scored) {
     if (score < top * 0.45) break;
-    const q = d.q;
     const twin = out.find((s) => s.subject === q.subject && s.chapter === q.chapter && sameWording(s.text, q.text));
     if (twin) {
       if (!twin.years.includes(q.year)) twin.years.push(q.year);

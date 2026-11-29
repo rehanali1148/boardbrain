@@ -248,11 +248,6 @@ export async function aiJSON<T>(o: AIOptions): Promise<{ data: T; engine: string
   throw lastErr;
 }
 
-/** Back-compatible helper used by the routes. */
-export async function geminiJSON<T>(o: AIOptions): Promise<T> {
-  return (await aiJSON<T>(o)).data;
-}
-
 /** Very small per-instance rate limit so one device cannot burn the free quota. */
 const hits = new Map<string, number[]>();
 export function rateLimited(id: string, perMinute = 15) {

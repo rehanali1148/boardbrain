@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { TEXTBOOK_BLOB } from "./textbookData.enc";
 import { tokens } from "./pastRetrieval";
+import { buildBm25, searchBm25, type Bm25Index } from "./bm25";
 
 interface Passage {
   s: string; // subject
@@ -26,13 +27,7 @@ export interface TextbookSource {
   text: string;
 }
 
-interface Doc {
-  p: Passage;
-  tf: Map<string, number>;
-  len: number;
-}
-
-let index: { docs: Doc[]; df: Map<string, number>; avgLen: number } | null = null;
+let index: Bm25Index<Passage> | null = null;
 let failed = false;
 
 function load() {
@@ -49,16 +44,7 @@ function load() {
     decipher.setAuthTag(buf.subarray(12, 28));
     const gz = Buffer.concat([decipher.update(buf.subarray(28)), decipher.final()]);
     const passages: Passage[] = JSON.parse(zlib.gunzipSync(gz).toString("utf8"));
-    const docs: Doc[] = [];
-    const df = new Map<string, number>();
-    for (const p of passages) {
-      const toks = tokens(p.t);
-      const tf = new Map<string, number>();
-      for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
-      tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1));
-      docs.push({ p, tf, len: toks.length });
-    }
-    index = { docs, df, avgLen: docs.reduce((s, d) => s + d.len, 0) / Math.max(docs.length, 1) };
+    index = buildBm25(passages, (p) => tokens(p.t));
     return index;
   } catch (e: any) {
     failed = true;
@@ -67,54 +53,29 @@ function load() {
   }
 }
 
-export function textbookRagEnabled() {
-  return !!load();
-}
-
 /** The textbook passages that best explain the student's question ([] when nothing clearly matches). */
 export function retrieveTextbook(question: string, opts: { grade?: number; subject?: string; k?: number } = {}): TextbookSource[] {
   const idx = load();
   if (!idx) return [];
-  const { docs, df, avgLen } = idx;
-  const qToks = Array.from(new Set(tokens(question)));
-  const N = docs.length, k1 = 1.4, b = 0.75;
-  const idfOf = (t: string) => {
-    const n = df.get(t) || 0;
-    return Math.log(1 + (N - n + 0.5) / (n + 0.5));
-  };
-  const knownToks = qToks.filter((t) => df.has(t));
-  if (!knownToks.length) return [];
-  const idfTotal = qToks.reduce((s, t) => s + (df.has(t) ? idfOf(t) : 3), 0);
-
-  const scored: { d: Doc; score: number }[] = [];
-  for (const d of docs) {
-    let covered = 0, score = 0;
-    for (const t of knownToks) {
-      const f = d.tf.get(t);
-      if (!f) continue;
-      const idf = idfOf(t);
-      covered += idf;
-      score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.len) / avgLen)));
-    }
-    if (covered / idfTotal < 0.5) continue;
-    // Prefer the student's own class and the science subject being discussed
-    if (opts.grade && (d.p.g === opts.grade || d.p.g === 0)) score *= 1.2;
-    if (opts.subject && d.p.s === opts.subject) score *= 1.25;
-    if (d.p.x) score *= 0.3;
-    scored.push({ d, score });
-  }
+  const scored = searchBm25(idx, Array.from(new Set(tokens(question)))).map(({ item: p, score }) => {
+    // Prefer the student's own class and the science subject being discussed; exercises and outlines rank last
+    if (opts.grade && (p.g === opts.grade || p.g === 0)) score *= 1.2;
+    if (opts.subject && p.s === opts.subject) score *= 1.25;
+    if (p.x) score *= 0.3;
+    return { p, score };
+  });
   scored.sort((x, y) => y.score - x.score);
   if (!scored.length || scored[0].score < 5) return [];
 
   const top = scored[0].score;
   const out: TextbookSource[] = [];
   const seenPages = new Set<string>();
-  for (const { d, score } of scored) {
+  for (const { p, score } of scored) {
     if (score < top * 0.6 || out.length >= (opts.k ?? 3)) break;
-    const key = `${d.p.s}${d.p.g}${d.p.pg}`;
+    const key = `${p.s}${p.g}${p.pg}`;
     if (seenPages.has(key)) continue;
     seenPages.add(key);
-    out.push({ subject: d.p.s, grade: d.p.g, page: d.p.pg, unit: d.p.u, text: d.p.t });
+    out.push({ subject: p.s, grade: p.g, page: p.pg, unit: p.u, text: p.t });
   }
   return out;
 }
