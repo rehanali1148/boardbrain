@@ -39,6 +39,29 @@ for (const [q, expected] of CASES) {
   });
 }
 
+// Roman Urdu numericals (how many students actually type)
+const ROMAN: [string, string][] = [
+  ["5 kg ka wazan kitna hoga", "49 N"],
+  ["ek gaari sakoon se 20 m/s tak 5 s mein pohanchti hai, acceleration batao", "4 m/s²"],
+  ["100 g pani ko 20 °C se 80 °C tak garam karne ke liye kitni heat chahiye? specific heat 4200 J/kg K", "25200 J"],
+  ["ek pathar 5 s mein zameen par girta hai, tower ki unchai kitni hai", "122.5 m"],
+  ["1800 C charge 3 minute mein guzarta hai, current kitna hai", "10 A"],
+  ["4 uF ke do capacitors series mein, total capacitance", "2 µF"],
+  ["echo 0.6 s baad suni, awaz ki raftar 340 m/s, deewar kitni door hai", "102 m"],
+];
+for (const [q, expected] of ROMAN) {
+  test(`solver (Roman Urdu): ${q}`, () => {
+    const r = solveNumerical(q);
+    assert.ok(r, `no answer for: ${q}`);
+    assert.ok(answerOf(q).includes(expected), `expected "${expected}", got "${answerOf(q)}"`);
+    assert.match(r.explanation, /^Samjho:/, "Roman Urdu questions get the Roman Urdu note first");
+  });
+}
+
+test("solver: stays silent instead of guessing", () => {
+  assert.equal(solveNumerical("capacitors of 4 µF in series"), null, "how many capacitors is unclear");
+});
+
 test("solver: plain theory questions are left to the answer bank / AI", () => {
   assert.equal(solveNumerical("What is Newton's second law?"), null);
 });
