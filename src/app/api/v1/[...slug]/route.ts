@@ -11,7 +11,8 @@ import { radarFor } from "@/lib/radarTopics";
 import { track as trackServer } from "@vercel/analytics/server";
 import { retrievePast, sourcesForPrompt } from "@/lib/pastRetrieval";
 import { retrieveTextbook, textbookForPrompt } from "@/lib/textbookRetrieval";
-import { aiEnabled, aiJSON, rateLimited, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
+import { aiEnabled, aiJSON, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
+import { listItems, putItem, countHits, storeKind } from "@/lib/store";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
@@ -56,15 +57,34 @@ function clientId(req: NextRequest) {
   return dev ? `${clientIp(req)}:${dev}` : clientIp(req);
 }
 
-/** Per-device limit, plus a generous ceiling per internet address (a whole lab or campus). */
-function limited(kind: string, req: NextRequest, perDevice: number, perAddress: number) {
-  return rateLimited(`${kind}:${clientId(req)}`, perDevice) || rateLimited(`${kind}-ip:${clientIp(req)}`, perAddress);
+/**
+ * Per-device limit per minute, plus a generous ceiling per internet address (a whole lab or campus).
+ * Counted in the shared store, so every server instance sees the same counts once Redis is connected.
+ */
+async function limited(kind: string, req: NextRequest, perDevice: number, perAddress: number) {
+  const [dev, ip] = await countHits([`${kind}:${clientId(req)}`, `${kind}-ip:${clientIp(req)}`]);
+  return dev > perDevice || ip > perAddress;
 }
 
 /**
- * NOTE ON STATE: the lists below live in this server instance's memory. On Vercel each instance has its own copy and
- * it is wiped on every cold start or deploy, so nothing here is durable. Real persistence needs a database.
+ * STATE: teacher gold notes, student doubts and teacher-awarded badges live in lib/store.ts (Upstash Redis when
+ * connected, so they survive deploys; this instance's memory otherwise). The Mistake Vault list below is still
+ * memory-only, but the app keeps each student's vault on their own device and no longer calls those endpoints.
  */
+type Badge = { student_id: number; badge_slug: string; endorsement_note: string; awarded_at: string };
+const newest = <T extends { created_at?: string; awarded_at?: string }>(a: T, b: T) =>
+  String(b.created_at || b.awarded_at || "").localeCompare(String(a.created_at || a.awarded_at || ""));
+/** Teachers' tips; the two samples show until a teacher pins a real one. */
+async function goldNotes() {
+  const saved = (await listItems<any>("gold-notes")).sort(newest);
+  return saved.length ? saved : SAMPLE_GOLD_NOTES;
+}
+/** Students' doubts; the sample shows until a real doubt arrives. */
+async function doubts() {
+  const saved = (await listItems<any>("doubts")).sort(newest);
+  return saved.length ? saved : SAMPLE_DOUBTS;
+}
+const awardedBadges = () => listItems<Badge>("badges");
 
 /**
  * Tokens: "demo_jwt_token_<role>_<ts>" for students, plus "_<signature>" for staff.
@@ -126,7 +146,6 @@ const SAMPLE_ROSTER: Record<string, string[]> = {
   "10-A": ["Areeba Tariq", "Ahmed Raza", "Fatima Noor", "Bilal Khan", "Sana Iqbal", "Usman Ali"],
   "10-B": ["Hira Shah", "Zain Ahmed", "Maryam Siddiqui", "Hassan Javed", "Ayesha Malik"],
 };
-let awardedBadges: { student_id: number; badge_slug: string; endorsement_note: string; awarded_at: string }[] = [];
 
 // User fallback mapping for demo token
 const USER_PROFILES: Record<string, any> = {
@@ -171,8 +190,8 @@ const USER_PROFILES: Record<string, any> = {
   },
 };
 
-// In-memory persistence for live demo session
-let liveGoldNotes: any[] = [
+// Samples shown until real teacher content is saved
+const SAMPLE_GOLD_NOTES: any[] = [
   {
     id: 1,
     teacher_name: "Sir Farhan Ahmed",
@@ -195,7 +214,7 @@ let liveGoldNotes: any[] = [
   }
 ];
 
-let liveDoubts: any[] = [
+const SAMPLE_DOUBTS: any[] = [
   {
     id: "DBT-2026-101",
     student_name: "Areeba Tariq",
@@ -270,7 +289,8 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   // 1b. Gold notes as students see them (read-only)
   if (path === "curriculum/gold-notes") {
     const grade = Number(url.searchParams.get("class_grade")) || 0;
-    return NextResponse.json(grade ? liveGoldNotes.filter((n) => n.class_grade === grade) : liveGoldNotes);
+    const notes = await goldNotes();
+    return NextResponse.json(grade ? notes.filter((n) => n.class_grade === grade) : notes);
   }
 
   // 2. Questions
@@ -315,7 +335,7 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   // Whether AI features are switched on (no secrets returned)
   if (path === "student/ai-status") {
-    return NextResponse.json({ enabled: aiEnabled() });
+    return NextResponse.json({ enabled: aiEnabled(), storage: storeKind() });
   }
 
   // Everything under teacher/ is staff-only
@@ -326,12 +346,12 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   // 5. Teacher Gold Notes
   if (path === "teacher/gold-notes") {
-    return NextResponse.json(liveGoldNotes);
+    return NextResponse.json(await goldNotes());
   }
 
   // 6. Teacher Doubts
   if (path === "teacher/doubts") {
-    return NextResponse.json(liveDoubts);
+    return NextResponse.json(await doubts());
   }
 
   // 6b. Class heatmap (sample until real blitz results are stored)
@@ -345,9 +365,10 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
     const section = (url.searchParams.get("section") || "A").toUpperCase();
     const label = `${grade}-${section}`;
     const names = SAMPLE_ROSTER[label] || [];
+    const badges = await awardedBadges();
     const students = names.map((full_name, i) => {
       const id = grade * 1000 + section.charCodeAt(0) * 10 + i;
-      const earned = awardedBadges
+      const earned = badges
         .filter((a) => a.student_id === id)
         .map((a) => ({
           slug: a.badge_slug,
@@ -484,7 +505,7 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
     // Badges a teacher awarded on the Badge Wall (sample roster: Areeba Tariq is 10-A #1, id 10650)
     const role = roleFromRequest(req);
     const myId = role === "student_09" ? -1 : 10 * 1000 + "A".charCodeAt(0) * 10 + 0;
-    const fromTeacher = awardedBadges
+    const fromTeacher = (await awardedBadges())
       .filter((a) => a.student_id === myId)
       .map((a, i) => ({
         slug: `${a.badge_slug}-${i}`,
@@ -589,7 +610,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   // 2b. AI Guru (Gemini). Returns 503 AI_OFF when no key is configured; the page then uses its built-in answers.
   if (path === "student/guru") {
     if (!aiEnabled()) return NextResponse.json({ detail: "AI_OFF" }, { status: 503 });
-    if (limited("guru", req, 12, 400)) {
+    if (await limited("guru", req, 12, 400)) {
       return NextResponse.json({ detail: "Too many questions in one minute. Take a breath and try again shortly." }, { status: 429 });
     }
     const message = String(body.message || "").slice(0, 1500).trim();
@@ -633,7 +654,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   // 2b-ii. Textbook pages for an answer that came from the instant (no-AI) answers
   if (path === "student/textbook-sources") {
-    if (limited("textbook", req, 30, 900)) return NextResponse.json({ textbook_sources: [] });
+    if (await limited("textbook", req, 30, 900)) return NextResponse.json({ textbook_sources: [] });
     const message = String(body.message || "").slice(0, 500).trim();
     const grade = Number(body.class_grade) || 10;
     const subject = ["Physics", "Chemistry", "Biology"].includes(body.subject) ? body.subject : undefined;
@@ -646,7 +667,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   // 2c. AI practice MCQs for a chapter (clearly labelled as AI practice, never as past-paper questions)
   if (path === "student/ai-practice") {
     if (!aiEnabled()) return NextResponse.json({ detail: "AI_OFF" }, { status: 503 });
-    if (limited("practice", req, 4, 120)) {
+    if (await limited("practice", req, 4, 120)) {
       return NextResponse.json({ detail: "Please wait a minute before asking for more questions." }, { status: 429 });
     }
     const grade = Number(body.grade) === 9 ? 9 : 10;
@@ -820,17 +841,21 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   // 5. Escalate Doubt
   if (path === "student/doubt/escalate") {
+    // Doubts are now kept, so one device cannot flood the teacher's inbox
+    if (await limited("doubt", req, 5, 60)) {
+      return NextResponse.json({ detail: "You have sent several doubts just now. Please wait a minute." }, { status: 429 });
+    }
     const newDoubt = {
-      id: `DBT-2026-${Date.now().toString().slice(-3)}`,
+      id: `DBT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       student_name: "Areeba Tariq",
       class_grade: 10,
       section: "A",
-      subject: body.subject || "Physics",
-      topic: body.topic || "Exam Inquiry",
-      student_query: body.student_attempt_summary || "Student requested clarification",
+      subject: String(body.subject || "Physics").slice(0, 40),
+      topic: String(body.topic || "Exam Inquiry").slice(0, 200),
+      student_query: String(body.student_attempt_summary || "Student requested clarification").slice(0, 2000),
       campus: "Saddar",
-      student_attempt_summary: body.student_attempt_summary || "Student requested clarification",
-      misconception: body.misconception || "",
+      student_attempt_summary: String(body.student_attempt_summary || "Student requested clarification").slice(0, 2000),
+      misconception: String(body.misconception || "").slice(0, 500),
       status: "pending",
       teacher_reply: null,
       created_at: new Date().toISOString()
@@ -838,7 +863,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const role = roleFromRequest(req);
     const student = role === "student_09" ? USER_PROFILES.student_09 : USER_PROFILES.student_10;
     Object.assign(newDoubt, { student_name: student.full_name, class_grade: student.class_grade, section: student.section });
-    liveDoubts.unshift(newDoubt);
+    await putItem("doubts", newDoubt.id, newDoubt);
     return NextResponse.json({
       status: "success",
       message: "Your doubt has been sent to Sir Farhan Ahmed (Saddar Campus, Physics)."
@@ -850,12 +875,12 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (replyMatch) {
     const denied = requireStaff(req);
     if (denied) return denied;
-    const doubt = liveDoubts.find((d) => String(d.id) === replyMatch[1]);
-    if (!doubt) return NextResponse.json({ detail: "Doubt not found" }, { status: 404 });
+    const found = (await doubts()).find((d) => String(d.id) === replyMatch[1]);
+    if (!found) return NextResponse.json({ detail: "Doubt not found" }, { status: 404 });
     const reply = String(body.teacher_reply || "").trim();
     if (!reply) return NextResponse.json({ detail: "Reply text is required" }, { status: 400 });
-    doubt.teacher_reply = reply;
-    doubt.status = "answered";
+    const doubt = { ...found, teacher_reply: reply.slice(0, 3000), status: "answered" };
+    await putItem("doubts", String(doubt.id), doubt);
     return NextResponse.json({ status: "success", doubt });
   }
 
@@ -868,15 +893,15 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     if (!topic || !tip) return NextResponse.json({ detail: "Topic and tip are both required" }, { status: 400 });
     const note = {
       id: Date.now(),
-      teacher_name: body.teacher_name || "Sir Farhan Ahmed",
-      campus: body.campus || "Saddar",
+      teacher_name: String(body.teacher_name || "Sir Farhan Ahmed").slice(0, 80),
+      campus: String(body.campus || "Saddar").slice(0, 40),
       class_grade: Number(body.class_grade) || 10,
-      subject: body.subject || "Physics",
-      topic,
-      gold_tip_text: tip,
+      subject: String(body.subject || "Physics").slice(0, 40),
+      topic: topic.slice(0, 200),
+      gold_tip_text: tip.slice(0, 2000),
       created_at: new Date().toISOString(),
     };
-    liveGoldNotes.unshift(note);
+    await putItem("gold-notes", String(note.id), note);
     return NextResponse.json(note);
   }
 
@@ -887,12 +912,13 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     const url = new URL(req.url);
     const studentId = Number(url.searchParams.get("student_id") || body.student_id);
     if (!studentId) return NextResponse.json({ detail: "student_id is required" }, { status: 400 });
-    awardedBadges.push({
+    const badge: Badge = {
       student_id: studentId,
-      badge_slug: url.searchParams.get("badge_slug") || body.badge_slug || "teachers_pride",
-      endorsement_note: url.searchParams.get("endorsement_note") || body.endorsement_note || "",
+      badge_slug: String(url.searchParams.get("badge_slug") || body.badge_slug || "teachers_pride").slice(0, 60),
+      endorsement_note: String(url.searchParams.get("endorsement_note") || body.endorsement_note || "").slice(0, 500),
       awarded_at: new Date().toISOString(),
-    });
+    };
+    await putItem("badges", `${studentId}-${Date.now()}`, badge);
     return NextResponse.json({ status: "success" });
   }
 

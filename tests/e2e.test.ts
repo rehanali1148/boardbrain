@@ -114,6 +114,52 @@ test("AI Guru answers with past-paper and textbook sources", { skip: skip || (!p
   assert.ok(r.body.textbook_sources.length > 0);
 });
 
+// Writes test data: run only against a local server (BB_TEST_WRITES=1), never the live site
+const writesSkip = skip || (!process.env.BB_TEST_WRITES && "set BB_TEST_WRITES=1 (local server only: it saves test data)");
+
+test("teacher data is saved and read back: gold note, doubt + reply, badge", { skip: writesSkip }, async () => {
+  const teacher = (await post("auth/demo-token", { role_key: "teacher", staff_pin: PIN })).body.access_token;
+  const student = (await post("auth/demo-token", { role_key: "student_10" })).body.access_token;
+  const stamp = `E2E ${Date.now()}`;
+
+  const note = await post("teacher/gold-notes", { topic: stamp, gold_tip_text: "Write the unit with every answer.", class_grade: 10 }, teacher);
+  assert.equal(note.status, 200);
+  assert.ok((await api("teacher/gold-notes", { token: teacher })).body.some((n: any) => n.topic === stamp), "teacher does not see the note");
+  assert.ok((await api("curriculum/gold-notes?class_grade=10")).body.some((n: any) => n.topic === stamp), "students do not see the note");
+  assert.equal((await post("teacher/gold-notes", { topic: stamp, gold_tip_text: "x" }, student)).status, 403, "a student pinned a note");
+
+  assert.equal((await post("student/doubt/escalate", { topic: stamp, student_attempt_summary: "Why is f negative?" }, student)).status, 200);
+  const mine = (await api("teacher/doubts", { token: teacher })).body.find((d: any) => d.topic === stamp);
+  assert.ok(mine, "teacher does not see the doubt");
+  const reply = await post(`teacher/doubts/${mine.id}/reply`, { teacher_reply: "Convex mirror: f is negative." }, teacher);
+  assert.equal(reply.status, 200);
+  const after = (await api("teacher/doubts", { token: teacher })).body.find((d: any) => d.id === mine.id);
+  assert.equal(after.status, "answered");
+
+  const studentId = 10 * 1000 + "A".charCodeAt(0) * 10; // Areeba Tariq on the sample roster
+  assert.equal((await post("teacher/award-badge", { student_id: studentId, badge_slug: "e2e_star", endorsement_note: stamp }, teacher)).status, 200);
+  const wall = (await api("teacher/class-badges?class_grade=10&section=A", { token: teacher })).body;
+  assert.ok(wall.students[0].earned_badges.some((b: any) => b.endorsement_note === stamp), "badge not on the wall");
+  const awards = (await api("student/badges", { token: student })).body;
+  assert.ok(JSON.stringify(awards).includes(stamp), "student does not see the badge");
+});
+
+test("one device cannot flood the teacher with doubts", { skip: writesSkip }, async () => {
+  const student = (await post("auth/demo-token", { role_key: "student_09" })).body.access_token;
+  const flood = { "x-bb-device": `flood-${Date.now()}` };
+  const codes: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const r = await fetch(`${BASE}/api/v1/student/doubt/escalate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${student}`, ...flood },
+      body: JSON.stringify({ topic: "flood test", student_attempt_summary: "x" }),
+    });
+    codes.push(r.status);
+  }
+  assert.deepEqual(codes.slice(0, 5), [200, 200, 200, 200, 200]);
+  assert.ok(codes.slice(5).every((c) => c === 429), `6th and 7th should be refused, got ${codes}`);
+});
+
 test("bad input is refused politely", { skip }, async () => {
   assert.equal((await post("student/guru", { message: "" })).status >= 400, true);
   assert.equal((await api("no/such/endpoint")).status, 404);

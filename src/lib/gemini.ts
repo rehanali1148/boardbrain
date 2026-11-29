@@ -248,17 +248,6 @@ export async function aiJSON<T>(o: AIOptions): Promise<{ data: T; engine: string
   throw lastErr;
 }
 
-/** Very small per-instance rate limit so one device cannot burn the free quota. */
-const hits = new Map<string, number[]>();
-export function rateLimited(id: string, perMinute = 15) {
-  const now = Date.now();
-  const list = (hits.get(id) || []).filter((t) => now - t < 60000);
-  list.push(now);
-  hits.set(id, list);
-  if (hits.size > 5000) hits.clear();
-  return list.length > perMinute;
-}
-
 export const GURU_SYSTEM = `You are "BoardBrain AI Guru", a patient, encouraging tutor for Pakistani Matric (Class 9 and 10) students in Karachi preparing for the Sindh Board (BSEK) and Aga Khan Board (AKU-EB) exams, following the Sindh Textbook Board syllabus. Students are 14 to 16 years old.
 
 How to teach:
