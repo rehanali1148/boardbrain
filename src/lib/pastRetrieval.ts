@@ -29,7 +29,9 @@ const STOP = new Set(
     // Roman Urdu fillers
     "kab kyun kyon kiun kaise kese kaisay kitna kitni kitne ko se say par pe ne tha thi the yeh ye woh wo jab agar kar karo karna karte " +
     "krna krte hum aap ap mujhe muje raha rahi rahe hota hoti hote hua hui hue jata jati jate wala wali wale kuch koi bhi sab acha achha " +
-    "matlab yani bata bataye bataen samjha samjhay samjhaen sawal jawab chahiye")
+    "matlab yani bata bataye bataen samjha samjhay samjhaen sawal jawab chahiye likh likho likhein likhen likhna likhe likhain " +
+    "board exam paper important imp aata aati aate ata ati ate parhna parho padhna yaad tarika tareeqa asaan aasan lafz lafzon alfaz " +
+    "tarah hal karun karen karein kren parta padta parti padti lagta lagti batao samjhao")
     .split(" ")
 );
 
@@ -100,7 +102,8 @@ export function retrievePast(question: string, opts: { grade?: number; subject?:
   if (!known) return [];
   // A subject word the papers never use (e.g. "chatelier") weighs against a match as heavily as the rarest word,
   // so "Le Chatelier's principle" does not match every question containing "principle"
-  const idfTotal = qToks.reduce((s, t) => s + idfOf(t), 0);
+  // (a fixed, moderate weight, because an unknown word may also be a Roman Urdu filler we do not list)
+  const idfTotal = qToks.reduce((s, t) => s + (df.has(t) ? idfOf(t) : 3), 0);
 
   const scored: { d: Doc; score: number; hit: number }[] = [];
   for (const d of docs) {
