@@ -6,7 +6,7 @@ import { getChapters, getQuestions, getAiPractice, getAiStatus } from "@/lib/api
 import { recordAttempts, getVault, clearVaultItem } from "@/lib/learnerModel";
 import { track } from "@vercel/analytics";
 import { chaptersFor, questionBank } from "@/lib/curriculumData";
-import { parseBoard } from "@/lib/boards";
+import { parseBoard, subjectsFor } from "@/lib/boards";
 import KaTeXRenderer from "@/components/math/KaTeXRenderer";
 import NastaliqText from "@/components/urdu/NastaliqText";
 import {
@@ -29,7 +29,11 @@ import {
 
 export default function PracticeBlitzPage() {
   const { user } = useAuth();
-  const [selectedSubject, setSelectedSubject] = useState<"Physics" | "Chemistry" | "Biology">("Physics");
+  // A subject the chosen board does not have (Maths/Computer Science are AKU-EB only) falls back to Physics
+  useEffect(() => {
+    if (!subjectsFor(parseBoard(user?.board)).includes(selectedSubject)) setSelectedSubject("Physics");
+  }, [user?.board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [selectedSubject, setSelectedSubject] = useState<string>("Physics");
   const [chapters, setChapters] = useState<any[]>([]);
   const [selectedChapter, setSelectedChapter] = useState<string>("Simple Harmonic Motion & Waves");
   const [questions, setQuestions] = useState<any[]>([]);
@@ -288,7 +292,7 @@ export default function PracticeBlitzPage() {
 
           {/* Subject Filter Pills */}
           <div className="flex items-center gap-1.5 bg-[#10192D] p-1 rounded-xl border border-slate-800">
-            {(["Physics", "Chemistry", "Biology"] as const).map((sub) => (
+            {subjectsFor(parseBoard(user?.board)).map((sub) => (
               <button
                 key={sub}
                 onClick={() => {

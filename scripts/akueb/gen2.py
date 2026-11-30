@@ -16,12 +16,20 @@ T={
  'BIO9-2023':[IB,SB,BD,GE,EZ,CT,TP],
  'BIO10-2023':[CC,HO,'Support and Movement',IH,HO,IH],
 }
-META={'PHY':'Physics','CHE':'Chemistry','BIO':'Biology'}
-d=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'p2.json'),encoding='utf-8'))
+META={'PHY':'Physics','CHE':'Chemistry','BIO':'Biology','MAT':'Mathematics','COM':'Computer Science'}
+T.update({
+ 'MAT9-2027':['Real Numbers','Logarithms','Sets Theory','Functions and Graphs','Factorisation','Algebraic Manipulation','Linear Equations and Inequalities','Introduction to Coordinate Geometry','Introduction to Trigonometry'],
+ 'MAT10-2027':['Quadratic Equations','Plotting and Interpreting Graphs','Complex Numbers','Matrices and Determinants','Application of Trigonometry','Circles','Practical Geometry','Basic Statistics','Probability'],
+ 'COM9-2026':['Computational Thinking and Algorithms']+['Programming Fundamentals (JavaScript, HTML & CSS)']*3+['Entrepreneurship in the Digital Age','The Computer System','Applications of Computer Science'],
+ 'COM10-2027':['Number Systems and Encoding Schemes','Computational Thinking and Algorithms']+['Programming in JavaScript']*4+['Security, Privacy and Data Integrity'],
+})
+here=os.path.dirname(os.path.abspath(__file__))
+d=json.load(open(os.path.join(here,'p2.json'),encoding='utf-8'))
+d.update(json.load(open(os.path.join(here,'p2mc.json'),encoding='utf-8')))
 SUB=str.maketrans('0123456789','₀₁₂₃₄₅₆₇₈₉')
 lines=[]
 for pid,qs in d.items():
-    m=re.match(r'(PHY|CHE|BIO)(9|10)-(\d{4})',pid); subj=META[m.group(1)]; g=int(m.group(2)); y=int(m.group(3))
+    m=re.match(r'(PHY|CHE|BIO|MAT|COM)(9|10)-(\d{4})',pid); subj=META[m.group(1)]; g=int(m.group(2)); y=int(m.group(3))
     assert len(T[pid])==len(qs),(pid,len(qs))
     for x,ch in zip(qs,T[pid]):
         t=x['text']
@@ -29,10 +37,10 @@ for pid,qs in d.items():
         t=re.sub(r'_{2,}',' ',t); t=re.sub(r'\s+',' ',t).strip()
         t=t.replace('','•').replace('→','→')
         t=t[:1200]
-        sec='C' if x['either'] else 'B'
+        sec='C' if x['either'] and subj!='Mathematics' else 'B'   # Maths Paper II is all CRQs (some with a choice)
         lines.append(f"Q2({g}, {json.dumps(subj)}, {y}, {json.dumps(sec)}, {json.dumps(str(x['q']))}, {json.dumps(ch)}, {json.dumps(t,ensure_ascii=False)}, {x['marks'] or 'undefined'}, \"/akueb/p2/{pid}/{x['q']}.png\");")
 hdr='''/**
- * AKU-EB model papers, Paper II (25 marks): constructed-response questions (section "B") and extended-response
+ * AKU-EB model papers, Paper II (25 marks; Mathematics 30, all CRQs): constructed-response questions (section "B") and extended-response
  * either/or questions (section "C"), new syllabus (Class IX 2026 / Class X 2027) and old syllabus (2023).
  * Paper II is full of tables, graphs and diagrams, so every question carries `figure`: the original question cropped
  * from the official PDF (blank answer lines removed). `text` is the extracted wording, used for search and the AI Guru.

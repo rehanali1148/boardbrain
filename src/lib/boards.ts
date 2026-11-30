@@ -64,9 +64,41 @@ export const AKUEB_TOPICS: Record<string, AkuebTopic[]> = {
     T(14, "Support and Movement", 2, 3), T(15, "Reproduction", 7, 0, true), T(16, "Inheritance", 8, 0, true), T(17, "Man and His Environment", 3, 2),
     T(18, "Biotechnology", 3, 0), T(19, "Pharmacology", 3, 0),
   ],
+  // Mathematics (Science Group): Paper I = 45 MCQs, Paper II = 30 marks of CRQs (no ERQs)
+  Mathematics_9: [
+    T(1, "Real Numbers", 0, 3), T(2, "Logarithms", 0, 3), T(3, "Sets Theory", 3, 3), T(4, "Functions and Graphs", 3, 3),
+    T(5, "Factorisation", 7, 3), T(6, "Algebraic Manipulation", 4, 3), T(7, "Linear Equations and Inequalities", 7, 3), T(8, "Vectors", 3, 0),
+    T(9, "Introduction to Coordinate Geometry", 5, 3), T(10, "Loci", 3, 0), T(11, "Logic", 0, 0), T(12, "Similar Figures", 3, 0),
+    T(13, "Geometric Properties of Regular Polygon", 3, 0), T(14, "Introduction to Trigonometry", 4, 6),
+  ],
+  Mathematics_10: [
+    T(15, "Quadratic Equations", 7, 3), T(16, "Plotting and Interpreting Graphs", 2, 4), T(17, "Complex Numbers", 7, 3), T(18, "Matrices and Determinants", 7, 4),
+    T(19, "Application of Trigonometry", 7, 3), T(20, "Circles", 3, 3), T(21, "Practical Geometry", 1, 3), T(22, "Basic Statistics", 6, 4), T(23, "Probability", 5, 3),
+  ],
+  "Computer Science_9": [
+    T(1, "The Computer System", 7, 0, true), T(2, "Computational Thinking and Algorithms", 6, 3), T(3, "Programming Fundamentals (JavaScript, HTML & CSS)", 9, 7),
+    T(4, "Data and Analysis", 7, 0, true), T(5, "Applications of Computer Science", 5, 0, true), T(6, "Impact of Computing", 3, 0, true), T(7, "Entrepreneurship in the Digital Age", 3, 3),
+  ],
+  "Computer Science_10": [
+    T(8, "Number Systems and Encoding Schemes", 4, 3), T(9, "Computational Thinking and Algorithms", 7, 3), T(10, "Programming in JavaScript", 8, 7, true),
+    T(11, "Data and Analysis", 4, 0, true), T(12, "Security, Privacy and Data Integrity", 6, 0, true), T(13, "Digital Literacy", 7, 0), T(14, "Entrepreneurship in the Digital Age", 4, 0),
+  ],
 };
 
+/** Subjects per board. AKU-EB also has Mathematics (Science Group) and Computer Science papers in BoardBrain. */
+export const SCIENCE_SUBJECTS = ["Physics", "Chemistry", "Biology"] as const;
+export const ALL_SUBJECTS = ["Physics", "Chemistry", "Biology", "Mathematics", "Computer Science"] as const;
+export const subjectsFor = (b: Board): readonly string[] => (b === "AKU-EB" ? ALL_SUBJECTS : SCIENCE_SUBJECTS);
+
+/** "computer science", "MATHEMATICS" … → the canonical subject name ("" when unknown). */
+export function canonSubject(subject: string): string {
+  const s = String(subject || "").trim().toLowerCase();
+  return ALL_SUBJECTS.find((x) => x.toLowerCase() === s) || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+}
+
+/** Maths Paper I has 45 MCQs; the other subjects 40. */
+export const akuebPaper1Mcqs = (subject: string) => (canonSubject(subject) === "Mathematics" ? 45 : 40);
+
 export function akuebTopics(subject: string, grade: number): AkuebTopic[] {
-  const s = subject.charAt(0).toUpperCase() + subject.slice(1).toLowerCase();
-  return AKUEB_TOPICS[`${s}_${grade}`] || [];
+  return AKUEB_TOPICS[`${canonSubject(subject)}_${grade}`] || [];
 }

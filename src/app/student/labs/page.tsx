@@ -3,6 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { getLabPracticals } from "@/lib/api";
 import { FALLBACK_PRACTICALS } from "@/lib/curriculumData";
+import { useAuth } from "@/lib/authContext";
+import { parseBoard } from "@/lib/boards";
+import AkuebLabs from "@/components/akueb/AkuebLabs";
 import {
   FlaskConical,
   Mic,
@@ -19,7 +22,13 @@ import {
   RotateCcw
 } from "lucide-react";
 
+/** AKU-EB students get AKU-EB's own practical list (Paper III); Karachi Board students keep the viva lab. */
 export default function LabPracticalsPage() {
+  const { user } = useAuth();
+  return parseBoard(user?.board) === "AKU-EB" ? <AkuebLabs /> : <BsekLabs />;
+}
+
+function BsekLabs() {
   const [practicals, setPracticals] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<"viva" | "spotting" | "table_audit">("viva");
   const [selectedSubject, setSelectedSubject] = useState<"Physics" | "Chemistry" | "Biology">("Physics");

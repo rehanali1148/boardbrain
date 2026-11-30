@@ -38,10 +38,10 @@ test("AKU-EB data: every question is complete, on a real syllabus topic, and its
   }
 });
 
-test("AKU-EB syllabus: Paper I topic MCQ counts add up to 40 for every subject and class", () => {
-  for (const s of ["Physics", "Chemistry", "Biology"]) for (const g of [9, 10]) {
+test("AKU-EB syllabus: Paper I topic MCQ counts add up to 40 (Maths 45) for every subject and class", () => {
+  for (const s of ["Physics", "Chemistry", "Biology", "Mathematics", "Computer Science", "computer science"]) for (const g of [9, 10]) {
     const total = akuebTopics(s, g).reduce((a, t) => a + t.mcqs, 0);
-    assert.equal(total, 40, `${s} ${g}`);
+    assert.equal(total, /math/i.test(s) ? 45 : 40, `${s} ${g}`);
   }
 });
 
@@ -55,7 +55,7 @@ test("boards never mix: BSEK banks hold no AKU-EB questions, and AKU-EB banks on
     assert.ok(questionsFor("BSEK", s, g).every((q) => !q.question_id.startsWith("AKUEB")), `BSEK ${s} ${g}`);
   }
   // The index and paper list per board
-  assert.deepEqual(pastPaperIndex("AKU-EB").map((p) => p.years.length), [0, 0, 0, 0, 0, 0], "AKU-EB has no real exam years");
+  assert.ok(pastPaperIndex("AKU-EB").every((p) => p.years.length === 0), "AKU-EB has no real exam years");
   assert.ok(papersFor("BSEK").every((q) => q.board === "BSEK"));
   assert.equal(parseBoard("AKUEB"), "AKU-EB");
   assert.equal(parseBoard("BSEK_KARACHI"), "BSEK");
@@ -141,9 +141,49 @@ test("AKU-EB Paper II: every question has its official image, marks, a real topi
   // Each paper's marks add up to AKU-EB's 25 (Physics IX/X and Chemistry 25; ERQs counted once since students pick a or b)
   const byPaper = new Map<string, number>();
   for (const q of AKUEB_PAPER2) byPaper.set(`${q.paperGrade}-${q.subject}-${q.year}`, (byPaper.get(`${q.paperGrade}-${q.subject}-${q.year}`) || 0) + q.marks!);
-  for (const [k, total] of Array.from(byPaper.entries())) assert.equal(total, 25, `${k}: Paper II marks add to ${total}`);
+  for (const [k, total] of Array.from(byPaper.entries())) assert.equal(total, k.includes("Mathematics") ? 30 : 25, `${k}: Paper II marks add to ${total}`);
   // Old and new syllabus papers are both listed, and no year is ever a real exam year
   const chem9 = pastPaperIndex("AKU-EB").find((p) => p.paperGrade === 9 && p.subject === "Chemistry")!;
   assert.deepEqual(chem9.models, [2026, 2023]);
   assert.deepEqual(chem9.years, []);
+});
+
+test("AKU-EB Maths and Computer Science: on the board, with chapters, practice and radar; never on BSEK", async () => {
+  const { subjectsFor } = await import("../src/lib/boards");
+  assert.deepEqual([...subjectsFor("BSEK")], ["Physics", "Chemistry", "Biology"]);
+  assert.ok(subjectsFor("AKU-EB").includes("Mathematics") && subjectsFor("AKU-EB").includes("Computer Science"));
+  for (const s of ["Mathematics", "Computer Science"]) for (const g of [9, 10]) {
+    const ch = chaptersFor("AKU-EB", s.toLowerCase(), g);
+    assert.ok(ch.length > 0 && ch.reduce((a, c) => a + c.question_count, 0) >= 30, `${s} ${g} practice`);
+    assert.ok(radarFor(g, s, "AKU-EB").length > 0, `${s} ${g} radar`);
+    assert.equal(questionsFor("BSEK", s, g).filter((q) => q.subject === s).length, 0, `BSEK has no ${s}`);
+  }
+  // Maths questions are shown as the printed question: every one has its image
+  for (const q of AKUEB_QUESTIONS.filter((x) => x.subject === "Mathematics")) assert.ok(q.figure, q.id);
+});
+
+test("teacher generator: AKU-EB papers use only AKU-EB questions in Paper I/II format; BSEK unchanged", async () => {
+  const { generateExamPaper } = await import("../src/lib/examGenerator");
+  for (const subject of ["Physics", "Chemistry", "Biology", "Mathematics", "Computer Science"]) for (const grade of [9, 10]) {
+    const p: any = generateExamPaper({ board: "AKUEB", grade, subject, exam_format: "40-Mark Term Exam", seed: 7 });
+    const mcq = p.row_a_questions.filter((q: any) => q.section === "Section A");
+    assert.ok(mcq.length >= 15 && mcq.every((q: any) => q.question_id.startsWith("AKUEB")), `${subject} ${grade}: Paper I`);
+    assert.ok(p.total_marks <= 40 && p.total_marks >= 30, `${subject} ${grade}: ${p.total_marks} marks`);
+    for (const q of p.row_a_questions.filter((x: any) => x.section !== "Section A")) assert.ok(q.figure && q.key, `${subject} ${grade}: Paper II item`);
+    // Row B has the same MCQs with the key moved correctly
+    const keyA = new Map<string, string>(mcq.map((q: any) => [q.question_id, JSON.parse(q.options)[q.correct_option]]));
+    for (const q of p.row_b_questions.filter((x: any) => x.section === "Section A")) assert.equal(JSON.parse(q.options)[q.correct_option], keyA.get(q.question_id));
+  }
+  const b: any = generateExamPaper({ board: "BSEK_KARACHI", grade: 10, subject: "Physics", exam_format: "20-Mark Monthly Test", seed: 7 });
+  assert.ok(b.row_a_questions.every((q: any) => !String(q.question_id || "").startsWith("AKUEB")));
+  assert.equal(b.board, undefined);
+});
+
+test("AKU-EB practicals: the official activity list for every science and Computer Science class", async () => {
+  const { AKUEB_PRACTICALS } = await import("../src/lib/akuebPracticals");
+  for (const s of ["Physics", "Chemistry", "Biology", "Computer Science"]) for (const g of [9, 10]) {
+    const list = AKUEB_PRACTICALS.filter((p) => p.subject === s && p.grade === g);
+    assert.ok(list.length >= 8, `${s} ${g}: ${list.length} practicals`);
+    for (const p of list) assert.ok(p.activity.length > 15 && !/Scheme of Assessment|Topic.?Wise/i.test(p.activity), `${s} ${g} #${p.no}`);
+  }
 });

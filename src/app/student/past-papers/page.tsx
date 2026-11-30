@@ -151,7 +151,11 @@ export default function PastPapersPage() {
                 const mine = picked[q.id];
                 return (
                   <div key={q.id} className="space-y-1 text-sm">
-                    <p className="font-semibold">({q.qno}) {q.text}</p>
+                    {q.options![0] === "Option A" ? (
+                      <p className="font-semibold">({q.qno})</p>
+                    ) : (
+                      <p className="font-semibold">({q.qno}) {q.text}</p>
+                    )}
                     {q.figure && (
                       // The original question from the official paper, for its diagram
                       // eslint-disable-next-line @next/next/no-img-element

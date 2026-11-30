@@ -7,7 +7,7 @@ import {
   questionsFor,
   findQuestion,
 } from "@/lib/curriculumData";
-import { parseBoard } from "@/lib/boards";
+import { parseBoard, ALL_SUBJECTS } from "@/lib/boards";
 import { generateExamPaper } from "@/lib/examGenerator";
 import { radarFor } from "@/lib/radarTopics";
 import { track as trackServer } from "@vercel/analytics/server";
@@ -656,7 +656,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       return NextResponse.json({ detail: "Please wait a minute before asking for more questions." }, { status: 429 });
     }
     const grade = Number(body.grade) === 9 ? 9 : 10;
-    const subject = ["Physics", "Chemistry", "Biology"].includes(body.subject) ? body.subject : "Physics";
+    const subject = (ALL_SUBJECTS as readonly string[]).includes(body.subject) ? body.subject : "Physics";
     const chapter = String(body.chapter || "").slice(0, 100);
     const aku = parseBoard(body.board) === "AKU-EB";
     const count = Math.min(Math.max(Number(body.count) || 5, 1), 8);

@@ -1,4 +1,6 @@
-import { FALLBACK_QUESTIONS, QuestionItem } from "./curriculumData";
+import { FALLBACK_QUESTIONS, QuestionItem, questionBank } from "./curriculumData";
+import { parseBoard } from "./boards";
+import { papersFor } from "./pastPapers";
 
 /**
  * Single source of truth for the teacher exam generator.
@@ -311,6 +313,8 @@ export function generateExamPaper(req: ExamRequest) {
   const is40 = format.includes("40");
   const targetMarks = is60 ? 60 : is40 ? 40 : 20;
   const timeAllowed = is60 ? "3 Hours" : is40 ? "1.5 Hours" : "45 Minutes";
+  const aku = parseBoard(req.board) === "AKU-EB";
+  if (aku) return generateAkuebPaper(subject, grade, targetMarks, timeAllowed, chapters, seed, rnd);
   const want = { mcq: is60 ? 12 : is40 ? 8 : 4, short: is60 ? 6 : is40 ? 4 : 2, long: is60 ? 3 : is40 ? 2 : 1 };
 
   const sameClassSubject = (s: string, g: number) => s.toLowerCase() === subject.toLowerCase() && g === grade;
@@ -393,5 +397,78 @@ export function generateExamPaper(req: ExamRequest) {
     bank_notice: notices.length
       ? `Question bank for Class ${grade} ${subject} is limited: ${notices.join("; ")}. This paper totals ${totalMarks} of the ${targetMarks} marks requested.`
       : null,
+  };
+}
+
+/**
+ * AKU-EB format: Paper I MCQs (half the marks, from the AKU-EB model-paper bank) and Paper II questions
+ * (CRQs, and ERQs in either/or form) taken from AKU-EB's official model papers, shown as printed.
+ * AKU-EB publishes no marking scheme for its model papers, so Paper II keys point the teacher to the command words.
+ */
+function generateAkuebPaper(subject: string, grade: number, targetMarks: number, timeAllowed: string, chapters: string[], seed: number, rnd: () => number) {
+  const same = (s: string, g: number) => s.toLowerCase() === subject.toLowerCase() && g === grade;
+  const mcqWant = Math.round(targetMarks / 2);
+  const mcqs = pickPreferring(questionBank("AKU-EB").filter((q) => same(q.subject, q.grade)), (q) => q.chapter_name, chapters, mcqWant, rnd);
+  const p2Pool = papersFor("AKU-EB").filter((q) => q.section !== "A" && same(q.subject, q.paperGrade));
+  const p2: typeof p2Pool = [];
+  let p2Marks = 0;
+  for (const q of pickPreferring(p2Pool, (x) => x.chapter, chapters, p2Pool.length, rnd)) {
+    if (p2Marks + (q.marks || 0) > targetMarks - mcqs.length) continue;
+    // one version of a question only (old and new syllabus papers repeat some)
+    if (p2.some((x) => x.text.slice(0, 80) === q.text.slice(0, 80))) continue;
+    p2.push(q);
+    p2Marks += q.marks || 0;
+  }
+  p2.sort((a, b) => a.section.localeCompare(b.section));
+
+  const rowA: any[] = mcqs.map((q) => ({
+    section: "Section A", question_id: q.question_id, chapter: q.chapter_name, text_en: q.text_en, text_ur: "",
+    options: q.options_json, marks: 1, correct_option: q.correct_option, ...((q as any).figure ? { figure: (q as any).figure } : {}),
+  }));
+  const keyFor = (q: (typeof p2)[number]) =>
+    `AKU-EB Model Paper ${q.year}, Paper II Q${q.qno} (${q.marks} marks). AKU-EB publishes no marking scheme for model papers: ` +
+    `award marks for each part as shown in brackets, following the command word (identify, describe, explain, calculate, evaluate).`;
+  p2.forEach((q) => rowA.push({
+    section: q.section === "C" ? "Section C" : "Section B", chapter: q.chapter, text_en: q.text, text_ur: "", marks: q.marks, key: keyFor(q), figure: q.figure,
+  }));
+  const rowAMcq = rowA.filter((q) => q.section === "Section A");
+  const rowBMcq = [...rowAMcq].reverse().map((q) => {
+    const opts: Record<string, string> = JSON.parse(q.options);
+    const keys = LETTERS.filter((k) => opts[k] !== undefined);
+    // Maths options are "Option A"… pointing at the printed picture, so their order must not change
+    if (Object.values(opts)[0] === "Option A") return q;
+    const rev = [...keys].reverse();
+    const newOpts: Record<string, string> = {};
+    let newCorrect = q.correct_option;
+    keys.forEach((k, i) => { newOpts[k] = opts[rev[i]]; if (rev[i] === q.correct_option) newCorrect = k; });
+    return { ...q, options: JSON.stringify(newOpts), correct_option: newCorrect };
+  });
+  const rowB = [...rowBMcq, ...rowA.filter((q) => q.section !== "Section A")];
+  const crq = rowA.filter((q) => q.section === "Section B"), erq = rowA.filter((q) => q.section === "Section C");
+  const rubrics: any[] = [];
+  if (rowAMcq.length) rubrics.push({
+    question_no: `Paper I (MCQs 1 to ${rowAMcq.length})`, marks: rowAMcq.length,
+    key: `1 mark per correct option.
+Row A key: ${rowAMcq.map((q, i) => `${i + 1}-${q.correct_option}`).join(", ")}
+Row B key: ${rowBMcq.map((q, i) => `${i + 1}-${q.correct_option}`).join(", ")}
+(Answers worked out by BoardBrain; AKU-EB publishes no key.)`,
+  });
+  [...crq, ...erq].forEach((q, i) => rubrics.push({ question_no: `Paper II Q${i + 1}${q.section === "Section C" ? " (either/or)" : ""}`, marks: q.marks, key: q.key }));
+  const total = rowAMcq.length + p2Marks;
+  const notices: string[] = [];
+  if (mcqs.length < mcqWant) notices.push(`only ${mcqs.length} of ${mcqWant} MCQs`);
+  if (total < targetMarks) notices.push(`Paper II questions fill ${p2Marks} of ${targetMarks - mcqs.length} marks`);
+  return {
+    total_marks: total,
+    target_marks: targetMarks,
+    time_allowed: timeAllowed,
+    section_marks: { A: rowAMcq.length, B: crq.reduce((a, q) => a + q.marks, 0), C: erq.reduce((a, q) => a + q.marks, 0) },
+    row_a_questions: rowA,
+    row_b_questions: rowB,
+    rubrics,
+    seed,
+    board: "AKU-EB",
+    generated_at: new Date().toISOString(),
+    bank_notice: notices.length ? `AKU-EB bank for Class ${grade} ${subject} is limited: ${notices.join("; ")}. This paper totals ${total} of the ${targetMarks} marks requested.` : null,
   };
 }

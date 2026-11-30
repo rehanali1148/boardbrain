@@ -6,6 +6,8 @@ try:
     PAPERS = PAPERS + P23
 except ImportError:
     pass
+from akspec_mc import PAPERS as PMC
+PAPERS = PAPERS + PMC
 from parse import parse
 SUB=str.maketrans('0123456789','₀₁₂₃₄₅₆₇₈₉'); SUP=str.maketrans('0123456789-–−','⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻⁻')
 def fmt(t):
@@ -22,17 +24,23 @@ def fmt(t):
     return t
 out=[]; figs=[]; stats=[]
 for P in PAPERS:
-    d=parse(os.path.join(os.path.dirname(os.path.abspath(__file__)),'akt',P['file']+'.clean'))
+    d=parse(os.path.join(os.path.dirname(os.path.abspath(__file__)),'akt',P['file']+'.clean')) if P.get('file') else {}
     ans=P['answers'].replace(' ','')
-    assert len(ans)==40,(P['pid'],len(ans))
     ch=[]
     if 'chapters' in P: ch=list(P['chapters'])
     else: [ch.extend([n]*c) for n,c in P['topics']]
-    assert len(ch)==40,(P['pid'],len(ch))
+    assert len(ch)==len(ans),(P['pid'],len(ch),len(ans))
     kept=0
-    for q in range(1,41):
+    for q in range(1,len(ans)+1):
         a=ans[q-1]
         if a=='-': continue
+        if P.get('image_only'):
+            # Maths: the printed question (formulas, graphs) is the image; the text only names it for search and practice
+            out.append(dict(grade=P['grade'],subject=P['subject'],year=P['year'],qno=str(q),chapter=ch[q-1],
+                text=f"Class {P['grade']} {P['subject']} question {q} on {ch[q-1]} (see the question as printed).",
+                options=['Option A','Option B','Option C','Option D'],answer=a,figure=f"/akueb/{P['pid']}/{q}.png"))
+            figs.append((P['pid'],q)); kept+=1
+            continue
         base=d.get(q,{'text':'','options':None})
         text,opts=base['text'],base['options']
         if q in P['over']:
@@ -41,7 +49,7 @@ for P in PAPERS:
             if oo: opts=oo
         assert text and opts and all(opts),(P['pid'],q,text[:40],opts)
         text=fmt(text); opts=[fmt(o).rstrip('.') if not o.rstrip().endswith('etc.') else fmt(o) for o in opts]
-        fig=f"/akueb/{P['pid']}/{q}.png" if q in P['figures'] else None
+        fig=f"/akueb/{P['pid']}/{q}.png" if q in P.get('figures',[]) else None
         if fig: figs.append((P['pid'],q))
         out.append(dict(grade=P['grade'],subject=P['subject'],year=P['year'],qno=str(q),chapter=ch[q-1],text=text,options=opts,answer=a,figure=fig))
         kept+=1

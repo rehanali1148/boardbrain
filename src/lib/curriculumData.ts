@@ -1,5 +1,5 @@
 import { PAST_QUESTIONS, pastMcqsAsPractice, papersFor } from "./pastPapers";
-import { akuebTopics, type Board } from "./boards";
+import { akuebTopics, canonSubject, type Board } from "./boards";
 // Verified Board Curriculum Data Engine for BoardBrain
 // Comprehensive Sindh (BSEK) & AKU-EB Board questions for Class 9 & Class 10
 
@@ -1156,7 +1156,7 @@ export function findQuestion(id: string): QuestionItem | undefined {
 
 /** Chapter list for a board, with how many practice MCQs each really has. */
 export function chaptersFor(board: Board, subject: string, grade: number): ChapterItem[] {
-  const subClean = subject.charAt(0).toUpperCase() + subject.slice(1).toLowerCase();
+  const subClean = canonSubject(subject);
   const bank = questionBank(board).filter((q) => q.grade === grade && q.subject.toLowerCase() === subClean.toLowerCase());
   const count = (name: string) => bank.filter((q) => q.chapter_name.toLowerCase() === name.toLowerCase()).length;
   if (board === "AKU-EB") {

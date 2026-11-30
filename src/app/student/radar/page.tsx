@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { parseBoard, subjectsFor } from "@/lib/boards";
 import { getBoardRadar } from "@/lib/api";
 import { radarFor } from "@/lib/radarTopics";
 import { useAuth } from "@/lib/authContext";
@@ -9,7 +10,11 @@ import { Flame, Clock, CheckSquare, Sparkles, AlertCircle, Compass, Calendar, Bo
 
 export default function BoardRadarPage() {
   const { user } = useAuth();
-  const [selectedSubject, setSelectedSubject] = useState<"Physics" | "Chemistry" | "Biology">("Physics");
+  // A subject the chosen board does not have (Maths/Computer Science are AKU-EB only) falls back to Physics
+  useEffect(() => {
+    if (!subjectsFor(parseBoard(user?.board)).includes(selectedSubject)) setSelectedSubject("Physics");
+  }, [user?.board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [selectedSubject, setSelectedSubject] = useState<string>("Physics");
   const [radarItems, setRadarItems] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -182,7 +187,7 @@ export default function BoardRadarPage() {
 
         {/* Subject Filter Pills */}
         <div className="flex items-center gap-1.5 bg-[#10192D] p-1 rounded-xl border border-slate-800">
-          {(["Physics", "Chemistry", "Biology"] as const).map((sub) => (
+          {subjectsFor(parseBoard(user?.board)).map((sub) => (
             <button
               key={sub}
               onClick={() => setSelectedSubject(sub)}

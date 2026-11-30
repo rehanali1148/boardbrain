@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/authContext";
 import { getChapters, generateExam } from "@/lib/api";
 import { GENERATOR_SUBJECTS } from "@/lib/examGenerator";
+import { ALL_SUBJECTS } from "@/lib/boards";
 import { FileText, Printer, Sparkles, RefreshCw, AlertTriangle, BookOpen } from "lucide-react";
 
 type ChapterOption = { chapter_name: string; question_count: number };
@@ -79,6 +80,14 @@ export default function ExamGeneratorPage() {
   const questions = (tab: "row_a" | "row_b") =>
     (tab === "row_a" ? examPackage?.row_a_questions : examPackage?.row_b_questions) || [];
   const paperTab = activeTab === "row_b" ? "row_b" : "row_a";
+  const aku = board === "AKUEB";
+  const subjectList: readonly string[] = aku ? ALL_SUBJECTS : GENERATOR_SUBJECTS;
+  // Printed AKU-EB questions (Paper II, Maths) are shown as the official image
+  const Printed = ({ q }: { q: any }) =>
+    q.figure ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={q.figure} alt="Question as printed in the AKU-EB model paper" className="max-w-full sm:max-w-lg border border-gray-300 rounded" />
+    ) : null;
   const sectionA = questions(paperTab).filter((q: any) => q.section === "Section A");
   const sectionB = questions(paperTab).filter((q: any) => q.section === "Section B");
   const sectionC = questions(paperTab).filter((q: any) => q.section === "Section C");
@@ -130,6 +139,7 @@ export default function ExamGeneratorPage() {
                 const [b, g] = e.target.value.split("|");
                 setBoard(b);
                 setGrade(Number(g));
+                if (b !== "AKUEB" && !(GENERATOR_SUBJECTS as readonly string[]).includes(subject)) setSubject("Physics");
               }}
               className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200"
             >
@@ -143,7 +153,7 @@ export default function ExamGeneratorPage() {
           <div>
             <label className="text-slate-400 font-semibold block mb-1">Subject:</label>
             <select value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
-              {GENERATOR_SUBJECTS.map((s) => (
+              {subjectList.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
@@ -270,7 +280,7 @@ export default function ExamGeneratorPage() {
                 {sectionA.length > 0 && (
                   <div className="space-y-3">
                     <div className="border-b border-black pb-1">
-                      <h4 className="font-bold text-sm">SECTION &quot;A&quot; — MULTIPLE CHOICE QUESTIONS ({marks.A} Marks)</h4>
+                      <h4 className="font-bold text-sm">{aku ? "PAPER I" : <>SECTION &quot;A&quot;</>} — MULTIPLE CHOICE QUESTIONS ({marks.A} Marks)</h4>
                       <p className="text-xs italic text-gray-700">Q1. Choose the correct option. Each part carries 1 mark.</p>
                     </div>
                     <div className="space-y-3 text-xs md:text-sm pl-2">
@@ -278,7 +288,8 @@ export default function ExamGeneratorPage() {
                         const opts = q.options ? JSON.parse(q.options) : {};
                         return (
                           <div key={i} className="space-y-1">
-                            <p className="font-semibold"><b>1.{i + 1}</b> {q.text_en}</p>
+                            <p className="font-semibold"><b>1.{i + 1}</b> {opts.A === "Option A" ? "" : q.text_en}</p>
+                            <Printed q={q} />
                             {q.text_ur && <p className="font-nastaliq text-right text-xs text-gray-700" dir="rtl">{q.text_ur}</p>}
                             <div className="flex flex-wrap gap-4 pl-4 pt-1 font-sans text-xs">
                               {Object.entries(opts).map(([k, v]: any) => (
@@ -295,14 +306,14 @@ export default function ExamGeneratorPage() {
                 {sectionB.length > 0 && (
                   <div className="space-y-3">
                     <div className="border-b border-black pb-1">
-                      <h4 className="font-bold text-sm">SECTION &quot;B&quot; — SHORT ANSWER QUESTIONS ({marks.B} Marks)</h4>
-                      <p className="text-xs italic text-gray-700">Answer all questions. Each question carries 4 marks.</p>
+                      <h4 className="font-bold text-sm">{aku ? "PAPER II — CONSTRUCTED RESPONSE QUESTIONS" : <>SECTION &quot;B&quot; — SHORT ANSWER QUESTIONS</>} ({marks.B} Marks)</h4>
+                      <p className="text-xs italic text-gray-700">{aku ? "Answer all questions. Marks for each part are shown on the question." : "Answer all questions. Each question carries 4 marks."}</p>
                     </div>
                     <div className="space-y-3 text-xs md:text-sm pl-2">
                       {sectionB.map((q: any, i: number) => (
                         <div key={i} className="space-y-1">
                           <div className="flex justify-between gap-3">
-                            <p className="font-semibold"><b>Q{i + 2}.</b> {q.text_en}</p>
+                            {aku && q.figure ? <div className="flex gap-2"><b>Q{i + 2}.</b><Printed q={q} /></div> : <p className="font-semibold"><b>Q{i + 2}.</b> {q.text_en}</p>}
                             <span className="font-sans font-bold text-xs shrink-0">[{q.marks}]</span>
                           </div>
                           {q.text_ur && <p className="font-nastaliq text-right text-xs text-gray-700" dir="rtl">{q.text_ur}</p>}
@@ -315,14 +326,14 @@ export default function ExamGeneratorPage() {
                 {sectionC.length > 0 && (
                   <div className="space-y-3">
                     <div className="border-b border-black pb-1">
-                      <h4 className="font-bold text-sm">SECTION &quot;C&quot; — DETAILED QUESTIONS ({marks.C} Marks)</h4>
-                      <p className="text-xs italic text-gray-700">Show given data, formula, working and units where needed. Each question carries 8 marks.</p>
+                      <h4 className="font-bold text-sm">{aku ? "PAPER II — EXTENDED RESPONSE QUESTIONS" : <>SECTION &quot;C&quot; — DETAILED QUESTIONS</>} ({marks.C} Marks)</h4>
+                      <p className="text-xs italic text-gray-700">{aku ? "Attempt EITHER part a OR part b of each question." : "Show given data, formula, working and units where needed. Each question carries 8 marks."}</p>
                     </div>
                     <div className="space-y-3 text-xs md:text-sm pl-2">
                       {sectionC.map((q: any, i: number) => (
                         <div key={i} className="space-y-1">
                           <div className="flex justify-between gap-3">
-                            <p className="font-semibold"><b>Q{sectionB.length + i + 2}.</b> {q.text_en}</p>
+                            {aku && q.figure ? <div className="flex gap-2"><b>Q{sectionB.length + i + 2}.</b><Printed q={q} /></div> : <p className="font-semibold"><b>Q{sectionB.length + i + 2}.</b> {q.text_en}</p>}
                             <span className="font-sans font-bold text-xs shrink-0">[{q.marks}]</span>
                           </div>
                           {q.text_ur && <p className="font-nastaliq text-right text-xs text-gray-700" dir="rtl">{q.text_ur}</p>}
