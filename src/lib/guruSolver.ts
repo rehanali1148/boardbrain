@@ -877,6 +877,13 @@ export function solveNumerical(question: string): GuruCard | null {
     const F = mass.value * acc.value;
     return card("Force (Newton's second law)", [`m = ${fmt(mass.value)} kg`, `a = ${fmt(acc.value)} m/s²`], "force (F)", "F = m a", [`F = ${fmt(mass.value)} × ${fmt(acc.value)} = ${fmt(F)} N`], `F = ${fmt(F)} N`, "N (newton)", "1 N = 1 kg m/s². Convert grams to kg first.", "What acceleration would the same force give a mass twice as big?", "Mass × acceleration.", roman);
   }
+  if (force && mass && !acc && has(t, "accel", "asra") && all("mass").length > 1 && has(t, "system", "joined", "together", "connected")) {
+    // Several masses pulled together: the force accelerates the whole system
+    const ms = all("mass"), total = ms.reduce((s, m) => s + m.value, 0), a = force.value / total;
+    return card("Acceleration of a system of masses", [`F = ${fmt(force.value)} N`, `masses = ${ms.map((m) => fmt(m.value)).join(" + ")} = ${fmt(total)} kg`], "acceleration (a)", "a = F / (total mass)",
+      [`a = ${fmt(force.value)} / ${fmt(total)} = ${fmt(a)} m/s²`], `a = ${fmt(a)} m/s²`, "m/s²", "Joined bodies move together, so add all the masses first.", "What is the tension in the string pulling the last block?", "Saari masses jama karo, phir force ko us se divide karo.", roman);
+  }
+  if (force && mass && !acc && has(t, "accel", "asra") && all("mass").length > 1) return null; // several masses, not joined: unclear
   if (force && mass && !acc && has(t, "accel", "asra")) {
     const a = force.value / mass.value;
     return card("Acceleration (Newton's second law)", [`F = ${fmt(force.value)} N`, `m = ${fmt(mass.value)} kg`], "acceleration (a)", "F = m a → a = F / m", [`a = ${fmt(force.value)} / ${fmt(mass.value)} = ${fmt(a)} m/s²`], `a = ${fmt(a)} m/s²`, "m/s²", "Write F = ma first, then rearrange.", "What force gives the same mass an acceleration of 5 m/s²?", "Force ÷ mass.", roman);

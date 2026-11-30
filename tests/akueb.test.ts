@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { AKUEB_QUESTIONS } from "../src/lib/akuebPapers";
+import { AKUEB_PAPER2 } from "../src/lib/akuebPaper2";
 import { PAST_QUESTIONS, pastPaperIndex, papersFor } from "../src/lib/pastPapers";
 import { akuebTopics, parseBoard } from "../src/lib/boards";
 import { chaptersFor, questionsFor, questionBank, findQuestion, FALLBACK_QUESTIONS } from "../src/lib/curriculumData";
@@ -80,7 +81,7 @@ test("retrieval: an AKU-EB student gets AKU-EB model-paper sources; a BSEK stude
   const aku = retrievePast("molarity of potassium sulphate solution", { grade: 9, board: "AKU-EB" });
   assert.ok(aku.length > 0, "AKU-EB source expected");
   assert.equal(aku[0].board, "AKU-EB");
-  assert.match(sourceLabel(aku[0]), /^AKU-EB Model Paper 2026 · Class 9 Chemistry$/);
+  assert.match(sourceLabel(aku[0]), /^AKU-EB Model Paper (2023, )?2026 · Class 9 Chemistry$/);
   const prompt = sourcesForPrompt(aku, "AKU-EB");
   assert.match(prompt, /AKU-EB's official MODEL papers/);
   assert.doesNotMatch(prompt, /asked in/i);
@@ -126,4 +127,23 @@ test("whenever the instant solver answers an AKU-EB MCQ, its number matches the 
     if (!got.some((g) => Math.abs(g - keyNum) / Math.abs(keyNum || 1) < 0.05)) wrong.push(`${q.id}: ${q.text.slice(0, 90)} | key ${keyNum} | solver [${got.join(", ")}]`);
   }
   assert.deepEqual(wrong, []);
+});
+
+test("AKU-EB Paper II: every question has its official image, marks, a real topic and a CRQ/ERQ section", () => {
+  assert.ok(AKUEB_PAPER2.length >= 75, `only ${AKUEB_PAPER2.length} Paper II questions`);
+  for (const q of AKUEB_PAPER2) {
+    assert.ok(q.figure && existsSync(join(__dirname, "..", "public", q.figure)), `${q.id}: missing image`);
+    assert.ok(q.marks && q.marks >= 1 && q.marks <= 8, `${q.id}: marks ${q.marks}`);
+    assert.ok(["B", "C"].includes(q.section), q.id);
+    assert.ok(akuebTopics(q.subject, q.paperGrade).some((t) => t.name === q.chapter), `${q.id}: "${q.chapter}"`);
+    assert.ok(q.text.length > 20, `${q.id}: no text for search`);
+  }
+  // Each paper's marks add up to AKU-EB's 25 (Physics IX/X and Chemistry 25; ERQs counted once since students pick a or b)
+  const byPaper = new Map<string, number>();
+  for (const q of AKUEB_PAPER2) byPaper.set(`${q.paperGrade}-${q.subject}-${q.year}`, (byPaper.get(`${q.paperGrade}-${q.subject}-${q.year}`) || 0) + q.marks!);
+  for (const [k, total] of Array.from(byPaper.entries())) assert.equal(total, 25, `${k}: Paper II marks add to ${total}`);
+  // Old and new syllabus papers are both listed, and no year is ever a real exam year
+  const chem9 = pastPaperIndex("AKU-EB").find((p) => p.paperGrade === 9 && p.subject === "Chemistry")!;
+  assert.deepEqual(chem9.models, [2026, 2023]);
+  assert.deepEqual(chem9.years, []);
 });

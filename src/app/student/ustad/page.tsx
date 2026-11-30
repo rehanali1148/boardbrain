@@ -407,7 +407,7 @@ export default function SocraticUstadPage() {
                               <span className="font-mono font-bold text-amber-300">{sourceLabel(s)}</span>
                               <span className="text-slate-500"> · {s.section === "A" ? "MCQ" : s.section === "B" ? "Short Q" : "Long Q"}</span>
                               <p className="text-slate-200">
-                                {s.text}
+                                {s.text.length > 280 ? s.text.slice(0, 277) + "…" : s.text}
                                 {s.answer ? <span className="text-emerald-400"> → {s.answer}</span> : null}
                               </p>
                             </div>

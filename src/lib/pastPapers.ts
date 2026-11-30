@@ -13,6 +13,9 @@
 
 import type { Board } from "./boards";
 import { AKUEB_QUESTIONS } from "./akuebPapers";
+import { AKUEB_PAPER2 } from "./akuebPaper2";
+
+const AKUEB_ALL = [...AKUEB_QUESTIONS, ...AKUEB_PAPER2];
 
 export type PaperSection = "A" | "B" | "C";
 
@@ -1239,7 +1242,7 @@ export const PAST_QUESTIONS: PastQuestion[] = qs;
 
 /** Every paper BoardBrain holds for a board: BSEK annual + model papers, or the AKU-EB model papers. */
 export function papersFor(board: Board = "BSEK"): PastQuestion[] {
-  return board === "AKU-EB" ? AKUEB_QUESTIONS : qs;
+  return board === "AKU-EB" ? AKUEB_ALL : qs;
 }
 
 /** Which papers are in the bank: [{paperGrade, subject, years:[…] (annual exams), models:[…] (model papers)}] */

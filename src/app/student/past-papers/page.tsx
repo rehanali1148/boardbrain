@@ -102,7 +102,7 @@ export default function PastPapersPage() {
             {models.map((y) => (
               <button key={`m${y}`} onClick={() => { setIsModel(true); setYear(y); setPicked({}); try { track("past_paper_open", { cls: grade, subject: current?.subject || "", year: y, model: true }); } catch {} }}
                 className={`px-2.5 py-1 rounded-lg font-bold ${showModel && activeYear === y ? "bg-violet-400 text-slate-950" : "bg-slate-900 text-violet-300 border border-violet-700"}`}>
-                Model {y}{aku ? " (new syllabus)" : ""}
+                Model {y}{aku ? (y === 2023 ? " (old syllabus)" : " (new syllabus)") : ""}
               </button>
             ))}
           </div>
@@ -115,12 +115,14 @@ export default function PastPapersPage() {
             <h2 className="text-lg font-bold">{aku ? "AGA KHAN UNIVERSITY EXAMINATION BOARD" : "BOARD OF SECONDARY EDUCATION KARACHI"}</h2>
             <p className="text-sm font-semibold">
               {aku
-                ? `Secondary School Certificate • Class ${grade === 9 ? "IX" : "X"} • Model Examination Paper ${activeYear} and onwards • ${current?.subject} Paper I`
+                ? `Secondary School Certificate • Class ${grade === 9 ? "IX" : "X"} • Model Examination Paper ${activeYear} and onwards • ${current?.subject} Papers I and II`
                 : `${showModel ? `New Model Question Paper • S.S.C. (Annual) Examinations ${activeYear}` : `SSC Annual Examination ${activeYear}`} • Class ${grade} • ${current?.subject}`}
             </p>
             {aku && (
               <p className="font-sans text-[11px] text-violet-800 bg-violet-50 border border-violet-300 rounded mt-2 px-2 py-1">
                 Official AKU-EB <b>model paper</b> (a sample of the exam, not a past exam). Paper I: 40 MCQs, 1 hour 10 minutes.
+                Paper II: 25 marks of constructed-response (CRQ) and either/or extended-response (ERQ) questions, shown as in the original paper.
+                {activeYear === 2023 && <> This is the <b>old-syllabus</b> paper: a few of its topics are not in the 2025 syllabus.</>}
                 AKU-EB gives no answer key: answers here were worked out by BoardBrain. A few questions that are unclear in the paper itself are left out.
                 AKU-EB does not publish its real past papers free.
               </p>
@@ -185,21 +187,31 @@ export default function PastPapersPage() {
             </div>
           )}
 
-          {[{ label: "SECTION \"B\" — SHORT ANSWER QUESTIONS", list: secB }, { label: "SECTION \"C\" — DETAILED ANSWER QUESTIONS", list: secC }].map(
+          {[
+            { label: aku ? "PAPER II — CONSTRUCTED RESPONSE QUESTIONS (CRQs)" : "SECTION \"B\" — SHORT ANSWER QUESTIONS", list: secB },
+            { label: aku ? "PAPER II — EXTENDED RESPONSE QUESTIONS (ERQs): attempt EITHER a OR b" : "SECTION \"C\" — DETAILED ANSWER QUESTIONS", list: secC },
+          ].map(
             (s) =>
               s.list.length > 0 && (
                 <div key={s.label} className="space-y-2">
                   <h3 className="font-bold text-sm border-b border-black pb-1">{s.label}</h3>
                   {s.list.map((q) => {
-                    const solution = solveNumerical(q.text);
+                    const solution = aku ? null : solveNumerical(q.text);
                     const open = !!openSolution[q.id];
                     return (
                       <div key={q.id} className="text-sm">
-                        <p>
-                          <b>Q{q.qno}.</b> {q.text} {q.marks ? <span className="font-sans text-xs font-bold">[{q.marks}]</span> : null}
-                        </p>
+                        {aku && q.figure ? (
+                          // Paper II is full of tables and graphs: show the question exactly as printed
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={q.figure} alt={`Question ${q.qno} from the official paper: ${q.text.slice(0, 120)}`} loading="lazy"
+                            className="max-w-full border border-gray-300 rounded" />
+                        ) : (
+                          <p>
+                            <b>Q{q.qno}.</b> {q.text} {q.marks ? <span className="font-sans text-xs font-bold">[{q.marks}]</span> : null}
+                          </p>
+                        )}
                         <div className="no-print flex flex-wrap items-center gap-2 font-sans text-[10px] text-gray-500">
-                          <span>Chapter: {q.chapter}</span>
+                          <span>{aku ? `Topic: ${q.chapter}${q.marks ? ` • ${q.marks} marks` : ""}` : `Chapter: ${q.chapter}`}</span>
                           {solution && (
                             <button
                               onClick={() => {
@@ -211,7 +223,7 @@ export default function PastPapersPage() {
                               <Calculator className="w-3 h-3" /> {open ? "Hide solution" : "Show solution"}
                             </button>
                           )}
-                          <a href={`/student/ustad?q=${encodeURIComponent(q.text)}`} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
+                          <a href={`/student/ustad?q=${encodeURIComponent(aku ? `Help me answer this AKU-EB Paper II question (${q.marks || ""} marks) the way AKU-EB marks it: ${q.text.slice(0, 900)}` : q.text)}`} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
                             <Sparkles className="w-3 h-3" /> Ask the AI Guru
                           </a>
                         </div>

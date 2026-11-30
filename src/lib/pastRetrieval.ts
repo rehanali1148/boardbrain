@@ -127,7 +127,8 @@ export function sourcesForPrompt(sources: PastSource[], board: Board = "BSEK"): 
     }
     const lines = sources.map((s, i) => {
       const ans = s.answer ? ` (correct option, worked out by BoardBrain: ${s.answer})` : "";
-      return `[${i + 1}] AKU-EB Class ${s.paperGrade} ${s.subject} Model Paper ${s.years.join(", ")}, Paper I MCQ${s.qno ? ` Q${s.qno}` : ""}, topic "${s.chapter}": ${s.text}${ans}`;
+      const kind = s.section === "A" ? "Paper I MCQ" : s.section === "B" ? "Paper II constructed-response question" : "Paper II extended-response question";
+      return `[${i + 1}] AKU-EB Class ${s.paperGrade} ${s.subject} Model Paper ${s.years.join(", ")}, ${kind}${s.qno ? ` Q${s.qno}` : ""}, topic "${s.chapter}": ${s.text.slice(0, 600)}${ans}`;
     });
     return (
       "Related questions from AKU-EB's official MODEL papers (new 2025 syllabus; samples of the pattern, not real exams):\n" +

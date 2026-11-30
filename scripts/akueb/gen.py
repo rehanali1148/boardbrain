@@ -1,6 +1,11 @@
 import re, json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from akspec import PAPERS
+try:
+    from akspec2023 import PAPERS as P23
+    PAPERS = PAPERS + P23
+except ImportError:
+    pass
 from parse import parse
 SUB=str.maketrans('0123456789','₀₁₂₃₄₅₆₇₈₉'); SUP=str.maketrans('0123456789-–−','⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁻⁻')
 def fmt(t):
@@ -20,7 +25,9 @@ for P in PAPERS:
     d=parse(os.path.join(os.path.dirname(os.path.abspath(__file__)),'akt',P['file']+'.clean'))
     ans=P['answers'].replace(' ','')
     assert len(ans)==40,(P['pid'],len(ans))
-    ch=[]; [ch.extend([n]*c) for n,c in P['topics']]
+    ch=[]
+    if 'chapters' in P: ch=list(P['chapters'])
+    else: [ch.extend([n]*c) for n,c in P['topics']]
     assert len(ch)==40,(P['pid'],len(ch))
     kept=0
     for q in range(1,41):
