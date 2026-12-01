@@ -21,7 +21,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
     title: `${p.title} | BoardBrain`,
     description,
     alternates: { canonical: `/papers/${p.slug}` },
-    openGraph: { title: p.title, description, url: `/papers/${p.slug}`, type: "article" },
+    openGraph: { title: p.title, description, url: `/papers/${p.slug}`, type: "article", images: [{ url: "/og-boardbrain.png", width: 1200, height: 630 }] },
   };
 }
 
