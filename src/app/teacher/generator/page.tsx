@@ -11,7 +11,8 @@ type ChapterOption = { chapter_name: string; question_count: number };
 
 export default function ExamGeneratorPage() {
   const { user } = useAuth();
-  const [campus, setCampus] = useState(user?.campus || "Saddar");
+  const campus = user?.campus || "Saddar";
+  const [schoolName, setSchoolName] = useState("");
   const [grade, setGrade] = useState(10);
   const [board, setBoard] = useState("BSEK_KARACHI");
   const [subject, setSubject] = useState<string>(user?.subject && (GENERATOR_SUBJECTS as readonly string[]).includes(user.subject) ? user.subject : "Physics");
@@ -121,14 +122,8 @@ export default function ExamGeneratorPage() {
       <div className="no-print bg-[#10192D] border border-slate-800 rounded-2xl p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <label className="text-slate-400 font-semibold block mb-1">Campus:</label>
-            <select value={campus} onChange={(e) => setCampus(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200">
-              <option value="Saddar">Saddar Campus</option>
-              <option value="Depot Lines">Depot Lines (Main)</option>
-              <option value="Korangi">Korangi Campus</option>
-              <option value="Malir">Malir Campus</option>
-              <option value="North Karachi">North Karachi</option>
-            </select>
+            <label className="text-slate-400 font-semibold block mb-1">School name (printed on paper):</label>
+            <input value={schoolName} onChange={(e) => setSchoolName(e.target.value)} placeholder="Your school name" maxLength={80} className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200" />
           </div>
 
           <div>
@@ -254,7 +249,7 @@ export default function ExamGeneratorPage() {
       {examPackage && (
         <div className="exam-sheet-paper bg-white text-black p-6 md:p-8 rounded-2xl shadow-xl font-serif max-w-4xl mx-auto border border-slate-300">
           <div className="text-center border-b-2 border-black pb-3 mb-5 space-y-1">
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight">EDUCATION TRUST NASRA SCHOOLS ({campus.toUpperCase()} CAMPUS)</h2>
+            <h2 className="text-xl md:text-2xl font-bold tracking-tight">{schoolName.trim() ? schoolName.trim().toUpperCase() : "BOARD EXAMINATION PRACTICE TEST"}</h2>
             <h4 className="text-sm md:text-base font-semibold uppercase tracking-wider">
               ACADEMIC SESSION 2026-2027 • {examFormat.toUpperCase()}
               {activeTab === "row_b" && <span className="ml-2">[ROW B]</span>}

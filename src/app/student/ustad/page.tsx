@@ -281,7 +281,7 @@ export default function SocraticUstadPage() {
       {escalated && (
         <div className="bg-emerald-950/20 border border-emerald-800/50 p-2.5 rounded-xl text-xs text-emerald-300 flex items-center gap-2 shrink-0 animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{escalateMessage || `Doubt ticket sent to Sir Farhan Ahmed (Saddar Campus).`}</span>
+          <span>{escalateMessage || `Doubt ticket sent to your teacher.`}</span>
         </div>
       )}
 

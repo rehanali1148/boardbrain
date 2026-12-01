@@ -113,7 +113,7 @@ export default function StudentHomePage() {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-emerald/15 text-brand-emerald text-xs font-semibold border border-brand-emerald/30">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Nasra {user?.campus} Campus • Class {user?.class_grade} ({user?.board})</span>
+              <span>Class {user?.class_grade} • {user?.board}</span>
             </div>
             <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
               Assalam-o-Alaikum, <span className="text-brand-amber">{user?.full_name?.split(" ")[0]}</span>!

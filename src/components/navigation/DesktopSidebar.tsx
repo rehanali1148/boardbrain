@@ -62,7 +62,7 @@ export default function DesktopSidebar() {
               {user?.role === "teacher" ? "Faculty" : `Class ${user?.class_grade || 10} • ${user?.section || 'A'}`}
             </p>
             <p className="text-[10px] text-brand-emerald font-semibold">
-              {user?.campus} Campus ({user?.board || "BSEK"})
+              {user?.board || "BSEK"}
             </p>
           </div>
         </div>

@@ -264,7 +264,7 @@ export async function escalateDoubt(subject: string, topic: string, attempt: str
   } catch (e) {
     return {
       status: "success",
-      message: `Doubt ticket successfully created and forwarded to Sir Farhan Ahmed (Saddar Campus, Physics Department).`
+      message: `Doubt ticket created and sent to your teacher.`
     };
   }
 }

@@ -169,7 +169,7 @@ export default function TeacherClassBadgeWallPage() {
 
           <div className="text-[11px] text-slate-400 flex items-center gap-1 font-medium">
             <GraduationCap className="w-3.5 h-3.5 text-brand-amber" />
-            <span>Saddar Campus • BSEK &amp; AKU-EB Pilot</span>
+            <span>BSEK &amp; AKU-EB Pilot</span>
           </div>
         </div>
       </div>

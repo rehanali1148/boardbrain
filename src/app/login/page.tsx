@@ -94,7 +94,7 @@ export default function LoginPage() {
         <div className="flex items-center gap-2">
           <span className="bg-emerald-950/80 border border-emerald-500/30 text-brand-emerald text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
             <Sparkles className="w-3.5 h-3.5 text-brand-amber" />
-            <span>Saddar Pilot 2026</span>
+            <span>Free Open Pilot 2026</span>
           </span>
         </div>
       </div>
@@ -120,7 +120,7 @@ export default function LoginPage() {
             YOUR BOARD EXAM AI GURU
           </p>
           <p className="text-[11px] text-slate-400 mt-1">
-            Education Trust Nasra Schools • Saddar Campus
+            Free for every Class 9 &amp; 10 student • BSEK &amp; AKU-EB
           </p>
         </div>
 
@@ -195,7 +195,7 @@ export default function LoginPage() {
                       Teacher
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400">Class 9 & 10 Physics • Saddar Campus</p>
+                  <p className="text-[11px] text-slate-400">Class 9 & 10 Physics • Demo teacher</p>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all" />
@@ -380,7 +380,7 @@ export default function LoginPage() {
 
       {/* Footer Credentials Info */}
       <div className="text-center text-xs text-slate-500 pb-2">
-        BoardBrain © 2026 • Education Trust Nasra Schools (Saddar Campus Pilot)
+        BoardBrain © 2026 • A SchoolOS product
       </div>
     </div>
   );

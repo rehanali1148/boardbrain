@@ -71,7 +71,7 @@ export default function TeacherHomePage() {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-brand-amber/15 text-brand-amber text-xs font-semibold border border-brand-amber/30">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>{user?.campus} Campus • Teacher</span>
+              <span>Teacher</span>
             </div>
             <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">
               Welcome, <span className="text-brand-emerald">{user?.full_name}</span>

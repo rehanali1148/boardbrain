@@ -161,7 +161,7 @@ export default function TeacherGoldNotesPage() {
             </div>
             <p className="text-slate-200 leading-relaxed font-medium">&quot;{n.gold_tip_text}&quot;</p>
             <div className="pt-1 border-t border-slate-800 text-[10px] text-slate-400">
-              Pinned by {n.teacher_name} ({n.campus} Campus)
+              Pinned by {n.teacher_name}
             </div>
           </div>
         ))}

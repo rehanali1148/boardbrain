@@ -66,7 +66,7 @@ export default function DoubtInboxPage() {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <MessageSquareHeart className="w-5 h-5 text-brand-amber" />
-            <span>Student Doubt Escalation Queue (Saddar Campus)</span>
+            <span>Student Doubt Escalation Queue</span>
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             Questions your students sent from the AI Guru with &quot;Ask my teacher&quot;.
@@ -107,7 +107,7 @@ export default function DoubtInboxPage() {
                   <div>
                     <h4 className="text-xs font-bold text-white">{d.student_name}</h4>
                     <span className="text-[10px] text-slate-400">
-                      Class {d.class_grade} • Section {d.section} • {d.campus || "Saddar"} Campus
+                      Class {d.class_grade} • Section {d.section}
                     </span>
                   </div>
                 </div>

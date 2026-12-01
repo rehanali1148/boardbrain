@@ -40,11 +40,11 @@ export default function RoleSwitcherBar() {
       <div className="flex items-center gap-2">
         <div className="bg-gradient-to-r from-brand-amber to-brand-emerald text-black font-extrabold px-2 py-0.5 rounded text-[11px] tracking-wider uppercase flex items-center gap-1 shadow-sm">
           <Sparkles className="w-3 h-3" />
-          <span>Saddar Pilot</span>
+          <span>Open Pilot</span>
         </div>
         <BoardBrainLogo size={32} />
         <span className="text-slate-500 hidden lg:inline">•</span>
-        <span className="text-slate-400 font-normal hidden lg:inline">Education Trust Nasra Schools</span>
+        <span className="text-slate-400 font-normal hidden lg:inline">Free for BSEK &amp; AKU-EB students</span>
       </div>
 
       {/* Role Switcher Chips */}

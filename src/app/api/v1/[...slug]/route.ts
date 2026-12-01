@@ -854,7 +854,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     await putItem("doubts", newDoubt.id, newDoubt);
     return NextResponse.json({
       status: "success",
-      message: "Your doubt has been sent to Sir Farhan Ahmed (Saddar Campus, Physics)."
+      message: "Your doubt has been sent to your teacher."
     });
   }
 
