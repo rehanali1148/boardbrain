@@ -6,7 +6,7 @@
  */
 export const OPEN_PILOT = process.env.NEXT_PUBLIC_OPEN_PILOT !== "false";
 
-const CONTACT = "admin.nasra@nasraschool.edu.pk";
+const CONTACT = "boardbrain.pk@gmail.com";
 
 export function feedbackHref(subject = "BoardBrain feedback", body = ""): string {
   const url = process.env.NEXT_PUBLIC_FEEDBACK_URL;
