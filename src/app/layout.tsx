@@ -8,8 +8,17 @@ import RoleGuard from "@/components/navigation/RoleGuard";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://boardbrain.schoolos.com.pk"),
   title: "BoardBrain | Your Board Exam AI Guru - BSEK & AKU-EB",
   description: "BoardBrain: syllabus-based Pakistani Board (BSEK Karachi & AKU-EB) academic intelligence platform and AI Guru for Class 9 & 10 students and teachers.",
+  openGraph: {
+    siteName: "BoardBrain",
+    title: "BoardBrain | Free Matric AI Guru for BSEK & AKU-EB",
+    description: "Free Class 9 & 10 past papers, model papers, practice and an AI Guru that explains in English and Urdu.",
+    images: [{ url: "/boardbrain_brand_horizontal.png" }],
+    locale: "en_PK",
+    type: "website",
+  },
   icons: {
     icon: "/favicon.ico",
     shortcut: "/boardbrain-icon.png",
