@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { parseBoard, subjectsFor } from "@/lib/boards";
+import { parseBoard, subjectsFor, akuebTopics, akuebPaper1Mcqs } from "@/lib/boards";
 import { getBoardRadar } from "@/lib/api";
 import { radarFor } from "@/lib/radarTopics";
 import { useAuth } from "@/lib/authContext";
@@ -50,6 +50,16 @@ export default function BoardRadarPage() {
     ]
   };
 
+  // AKU-EB students pick from their own syllabus topics for their class; BSEK keeps its chapter list
+  const isAkueb = parseBoard(user?.board) === "AKU-EB";
+  const weakOptions = isAkueb
+    ? akuebTopics(selectedSubject, user?.class_grade || 10).map((t) => t.name)
+    : CHAPTER_OPTIONS[selectedSubject] || [];
+  useEffect(() => {
+    if (weakOptions.length > 0 && !weakOptions.includes(selectedWeakChapter)) setSelectedWeakChapter(weakOptions[0]);
+    setRescueSchedule([]);
+  }, [user?.board, user?.class_grade, selectedSubject]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     async function load() {
       // Show the built-in list immediately; the server copy (same data, or real years later) replaces it when it arrives
@@ -60,10 +70,7 @@ export default function BoardRadarPage() {
         const boardKey = user?.board === "AKU-EB" ? "AKUEB" : "BSEK_KARACHI";
         const data = await getBoardRadar(boardKey, grade, selectedSubject);
         setRadarItems(data);
-        const options = CHAPTER_OPTIONS[selectedSubject] || [];
-        if (options.length > 0 && !options.includes(selectedWeakChapter)) {
-          setSelectedWeakChapter(options[0]);
-        }
+
       } catch (e) {
         console.warn("Radar fetch error:", e);
       } finally {
@@ -74,6 +81,10 @@ export default function BoardRadarPage() {
   }, [user, selectedSubject]);
 
   const handleGenerateRescuePlan = () => {
+    if (isAkueb) {
+      setRescueSchedule(akuebRescuePlan(rescueHours, selectedWeakChapter, selectedSubject));
+      return;
+    }
     // Dynamically construct schedule based on hours and target chapter
     if (rescueHours === 4) {
       setRescueSchedule([
@@ -291,14 +302,14 @@ export default function BoardRadarPage() {
 
           <div>
             <label className="text-xs font-bold text-slate-300 block mb-1">
-              Target Weak Chapter ({selectedSubject}):
+              {isAkueb ? "Target Weak Topic" : "Target Weak Chapter"} ({selectedSubject}):
             </label>
             <select
               value={selectedWeakChapter}
               onChange={(e) => setSelectedWeakChapter(e.target.value)}
               className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 outline-none focus:border-brand-rose"
             >
-              {(CHAPTER_OPTIONS[selectedSubject] || ["General Chapter"]).map((ch) => (
+              {(weakOptions.length ? weakOptions : ["General Chapter"]).map((ch) => (
                 <option key={ch} value={ch}>
                   {ch}
                 </option>
@@ -338,4 +349,54 @@ export default function BoardRadarPage() {
       </div>
     </div>
   );
+}
+
+/**
+ * AKU-EB rescue plan: built around AKU-EB's own papers (Paper I MCQs, Paper II CRQs/ERQs, Paper III practical),
+ * never BSEK sections or the BSEK 15-mark viva.
+ */
+function akuebRescuePlan(hours: number, topic: string, subject: string) {
+  const mcqs = akuebPaper1Mcqs(subject);
+  const practical = subject !== "Mathematics";
+  const core = {
+    focus: `${topic}: the ideas AKU-EB tests`,
+    tasks: [
+      `Read the ${topic} learning outcomes in the AKU-EB syllabus and ask the AI Guru to explain any you cannot explain in your own words`,
+      `Do the ${topic} model-paper MCQs in Practice (Paper I has ${mcqs} MCQs, 1 mark each)`,
+      "For every wrong option, write one line on why it is wrong: AKU-EB MCQs test reasoning, not memorised lines",
+    ],
+  };
+  const paper2 = {
+    focus: "Paper II: short (CRQ) and long (ERQ) answers",
+    tasks: [
+      `Answer 2 ${topic} model-paper Paper II questions on paper, then compare with the AI Guru`,
+      "Match each answer to the command word: state, explain, compare, calculate, justify",
+      subject === "Mathematics" ? "Show every working step: Paper II marks the method, not only the answer" : "Use the marks in brackets to decide how many points to write",
+    ],
+  };
+  const paper3 = practical
+    ? {
+        focus: "Paper III practical (10 marks)",
+        tasks: [
+          `Open AKU-EB Practicals and drill one ${subject} activity from your class's list with the AI Guru`,
+          "Learn its apparatus, method steps, precautions and how to record readings",
+          "Complete and get your practical journal signed: it carries 2 marks",
+        ],
+      }
+    : null;
+  const mock = {
+    focus: "Timed model paper",
+    tasks: [
+      `Attempt a full Paper I under time (${mcqs} MCQs) from Practice`,
+      "Review every mistake with the AI Guru before sleeping",
+      "Sleep 7+ hours before the exam",
+    ],
+  };
+  const blocks = hours === 4 ? [core, paper2] : hours === 10 ? [core, paper2, paper3, mock] : [core, paper2, paper3 || mock];
+  const list = blocks.filter((b): b is NonNullable<typeof b> => !!b);
+  const step = hours / list.length;
+  return list.map((b, i) => {
+    const from = Math.round(i * step) + 1, to = Math.round((i + 1) * step);
+    return { hour: from === to ? `Hour ${from}` : `Hour ${from} - ${to}`, ...b };
+  });
 }

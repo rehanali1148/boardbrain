@@ -37,6 +37,21 @@ PAPERS = [
    4:("The 2's complement of the binary number 01101000₂ is",['10010111₂','10011000₂','10010110₂','01101001₂']),
   }),
 ]
+
+# Old-syllabus (2022) Mathematics model papers "2023 and onwards". Only questions on a topic that the 2025
+# syllabus teaches in the same class are kept ('-' = another class's topic now, dropped from the syllabus, or unclear).
+X='Sets Theory'
+PAPERS += [
+ dict(pid='MAT9-2023', file=None, grade=9, subject='Mathematics', year=2023, image_only=True,
+  answers='ADA-B DAD-- DBBAA DBDCD BDCDB DDD-- ----- ----C CD---',
+  chapters=[X,X,X,X,'Functions and Graphs',X,'Real Numbers','Real Numbers',X,X,'Real Numbers','Logarithms','Logarithms','Logarithms','Logarithms',
+   'Algebraic Manipulation','Algebraic Manipulation','Real Numbers','Algebraic Manipulation','Algebraic Manipulation','Real Numbers']
+   + ['Factorisation']*7 + [X]*11 + ['Similar Figures']*3 + [X]*3),
+ dict(pid='MAT10-2023', file=None, grade=10, subject='Mathematics', year=2023, image_only=True,
+  answers='BABBD A---- ----- ----- ADDDB C--DB BACBB ACDBB ACCCB',
+  chapters=['Basic Statistics']*6 + ['Quadratic Equations']*14 + ['Plotting and Interpreting Graphs']*2 + ['Quadratic Equations']*6
+   + ['Application of Trigonometry']*10 + ['Circles']*7),
+]
 for P in PAPERS:
     assert len(P['chapters']) == (45 if P['subject'] == 'Mathematics' else 40), (P['pid'], len(P['chapters']))
     assert len(P['answers'].replace(' ', '')) == len(P['chapters']), P['pid']
