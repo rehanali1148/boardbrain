@@ -34,6 +34,11 @@ export default function PracticeBlitzPage() {
     if (!subjectsFor(parseBoard(user?.board)).includes(selectedSubject)) setSelectedSubject("Physics");
   }, [user?.board]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedSubject, setSelectedSubject] = useState<string>("Physics");
+  // The dashboard's subject buttons open this page as /student/practice?subject=Chemistry
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("subject");
+    if (wanted && subjectsFor(parseBoard(user?.board)).includes(wanted)) setSelectedSubject(wanted);
+  }, [user?.board]);
   const [chapters, setChapters] = useState<any[]>([]);
   const [selectedChapter, setSelectedChapter] = useState<string>("Simple Harmonic Motion & Waves");
   const [questions, setQuestions] = useState<any[]>([]);

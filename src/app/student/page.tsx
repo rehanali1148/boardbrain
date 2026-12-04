@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/authContext";
 import { getStudentProgress, getStudentGoldNotes, getStudentBadges } from "@/lib/api";
 import { getInsights, getVault } from "@/lib/learnerModel";
 import OrientationVideoModal from "@/components/common/OrientationVideoModal";
+import { parseBoard, subjectsFor } from "@/lib/boards";
 import {
   Flame,
   ShieldCheck,
@@ -157,6 +158,25 @@ export default function StudentHomePage() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* One tap per subject: opens MCQ practice on that subject */}
+      <div className="bg-[#10192D] border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <Target className="w-4 h-4 text-brand-emerald" />
+          <span>Practice by subject</span>
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+          {subjectsFor(parseBoard(user?.board)).map((sub) => (
+            <Link
+              key={sub}
+              href={`/student/practice?subject=${encodeURIComponent(sub)}`}
+              className="px-3 py-3 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-brand-emerald hover:bg-brand-emerald/10 text-center text-sm font-bold text-slate-100 transition-all"
+            >
+              {sub}
+            </Link>
+          ))}
         </div>
       </div>
 
