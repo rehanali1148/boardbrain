@@ -42,6 +42,9 @@ for fname in sorted(os.listdir(SRC)):
         year, gcode = int(p["year"]), group_code(p.get("group", ""))
         for q in p.get("questions", []):
             typ = q.get("type")
+            fill_answer = None
+            if typ == "fill":  # fill-in-the-blank (2006 papers): shown as a short question, expected word in the note
+                typ, fill_answer = "short", q.get("answer")
             text = (q.get("text") or "").strip()
             if typ not in ("mcq", "short", "long") or not text:
                 continue
@@ -63,8 +66,9 @@ for fname in sorted(os.listdir(SRC)):
                     rec["a"] = q["answer"]
             if q.get("marks") not in (None, ""):
                 rec["m"] = q["marks"]
-            if q.get("note"):
-                rec["n"] = str(q["note"]).strip()
+            note = " ".join(x for x in [f"Answer: {fill_answer}." if fill_answer else "", str(q.get("note") or "").strip()] if x)
+            if note:
+                rec["n"] = note
             out.append(rec); n += 1
     stats[f"{cls} {subject}"] = n
 
