@@ -48,8 +48,11 @@ for fname in sorted(os.listdir(SRC)):
         for q in p.get("questions", []):
             typ = q.get("type")
             fill_answer = None
-            if typ == "fill":  # fill-in-the-blank (2006 papers): shown as a short question, expected word in the note
+            if typ in ("fill", "fill_blank", "truefalse", "true_false", "tf", "matching", "match"):
+                # old-pattern items (fill-in-the-blank, true/false, matching): shown as a short question, key in the note
                 typ, fill_answer = "short", q.get("answer")
+                if isinstance(fill_answer, (list, dict)):
+                    fill_answer = json.dumps(fill_answer, ensure_ascii=False)
             text = (q.get("text") or "").strip()
             if typ not in ("mcq", "short", "long") or not text:
                 continue
