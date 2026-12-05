@@ -39,6 +39,11 @@ for fname in sorted(os.listdir(SRC)):
     for p in data.get("papers", []):
         if p.get("duplicate_of"):
             continue
+        # The XI 2017 "english-version" scans are a "2017-2018 Annual Examination" in a non-BIEK layout
+        # (likely a college house exam); the real 2017 BIEK paper is the "new-version" one.
+        src = str(p.get("source") or "")
+        if cls == 11 and int(p["year"]) == 2017 and "english-version" in src and "new-version" not in src:
+            continue
         year, gcode = int(p["year"]), group_code(p.get("group", ""))
         for q in p.get("questions", []):
             typ = q.get("type")
