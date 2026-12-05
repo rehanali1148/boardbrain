@@ -15,6 +15,7 @@ import { retrievePast, sourcesForPrompt } from "@/lib/pastRetrieval";
 import { retrieveTextbook, textbookForPrompt } from "@/lib/textbookRetrieval";
 import { aiEnabled, aiJSON, GURU_SYSTEM, GURU_SCHEMA, PRACTICE_SCHEMA } from "@/lib/gemini";
 import { listItems, putItem, countHits, storeHealth } from "@/lib/store";
+import { interMeta, interQuestions, retrieveInter, interSourcesForPrompt } from "@/lib/inter/interBank";
 
 // AI calls can take several seconds
 export const maxDuration = 30;
@@ -26,6 +27,13 @@ const AKUEB_GUIDE =
   "AKU-EB papers: Paper I = 40 MCQs, many of them application or data based; Paper II = constructed-response questions (CRQs, short answers, calculations, diagrams) " +
   "and extended-response questions (ERQs, either/or, 5-6 marks). Marks reward reasoning and correct use of data, not memorised paragraphs. " +
   "Never mention BSEK 'Section A/B/C', BSEK past-paper years or the Karachi Board marking for this student.";
+
+/** Extra instructions for Inter (BIEK Class XI-XII) students: the base Guru prompt is written for Matric. */
+const INTER_GUIDE =
+  "IMPORTANT: this student is NOT in Matric. They are an Intermediate (HSC) student, Class XI or XII, aged about 16 to 18, sitting the " +
+  "Board of Intermediate Education Karachi (BIEK) exam, Sindh Textbook Board Class XI-XII syllabus. Teach at Inter level (calculus, vectors, " +
+  "organic mechanisms, etc. are fair game) and ignore every Matric/Class 9-10 reference in the instructions above. BIEK papers: Section A = MCQs, " +
+  "Section B = short-answer questions (often with numericals), Section C = descriptive/long questions with choice. Never mention BSEK or AKU-EB.";
 
 /** About 200 characters of a textbook passage, starting at the sentence that mentions the question's words. */
 function excerpt(text: string, question: string) {
@@ -277,6 +285,18 @@ let liveMistakeVault: any[] = [
 export async function GET(req: NextRequest, { params }: { params: { slug: string[] } }) {
   const path = params.slug.join("/");
   const url = new URL(req.url);
+
+  // 0. BIEK Inter (Class XI-XII): its own bank, never mixed with the Matric boards
+  if (path === "inter/meta") {
+    return NextResponse.json(interMeta());
+  }
+  if (path === "inter/questions") {
+    const n = (k: string) => Number(url.searchParams.get(k)) || undefined;
+    const str = (k: string) => url.searchParams.get(k) || undefined;
+    return NextResponse.json(
+      interQuestions({ cls: n("class"), subject: str("subject"), topic: str("topic"), year: n("year"), type: str("type"), limit: Math.min(n("limit") || 400, 1000) })
+    );
+  }
 
   // 1. Chapters
   if (path === "curriculum/chapters") {
@@ -603,9 +623,30 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       .filter((m: any) => m.text);
     // Gemini requires the conversation to start with a user turn
     while (history.length && history[0].role !== "user") history.shift();
+    const profile = String(body.learner_profile || "").slice(0, 1200);
+    if (body.level === "inter") {
+      // Inter (BIEK Class XI-XII): own context and own past-paper index; Matric sources never appear here
+      const cls = Number(body.class_grade) === 11 ? 11 : 12;
+      const subject = typeof body.subject === "string" ? body.subject : undefined;
+      const sources = retrieveInter(message, { cls, subject, k: 4 });
+      try {
+        const { data: answer, engine } = await aiJSON<any>({
+          system: [GURU_SYSTEM, INTER_GUIDE, `Student: Class ${cls === 11 ? "XI (Inter Part I)" : "XII (Inter Part II)"}, BIEK Karachi${body.group ? `, ${String(body.group).slice(0, 40)} group` : ""}.
+Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join("\n\n"),
+          turns: [...history, { role: "user", text: message }],
+          schema: GURU_SCHEMA,
+          temperature: 0.35,
+        });
+        await logAiUse("guru", engine);
+        return NextResponse.json({ ...answer, source: "ai", engine: providerOf(engine), inter_sources: sources.slice(0, 3) });
+      } catch (e: any) {
+        const msg = String(e?.message || "");
+        await logAiUse("guru", "failed", msg);
+        return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
+      }
+    }
     const grade = Number(body.class_grade) || 10;
     const board = parseBoard(body.board);
-    const profile = String(body.learner_profile || "").slice(0, 1200);
     const context =
       `Student: Class ${grade}, ${board === "AKU-EB" ? "AKU-EB (Aga Khan University Examination Board)" : "BSEK (Karachi Board)"}.\n` +
       (board === "AKU-EB" ? AKUEB_GUIDE + "\n" : "") +

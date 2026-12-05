@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/authContext";
 import BoardBrainLogo from "@/components/navigation/BoardBrainLogo";
+import { setLevel } from "@/lib/inter/useInter";
 import {
   GraduationCap,
   Sparkles,
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { switchRole, isLoading } = useAuth();
 
+  const [level, setLevelState] = useState<"matric" | "inter">("matric");
   const [activeTab, setActiveTab] = useState<"quick" | "pin">("quick");
   const [customName, setCustomName] = useState("");
   const [customRole, setCustomRole] = useState<"student_10" | "student_09" | "teacher">("student_10");
@@ -46,8 +48,14 @@ export default function LoginPage() {
       setStaffError("");
       return;
     }
+    setLevel("matric");
     await switchRole(role);
     router.push("/student");
+  };
+
+  const enterInter = () => {
+    setLevel("inter");
+    router.push("/inter");
   };
 
   const handleStaffLogin = async (e: React.FormEvent) => {
@@ -81,6 +89,7 @@ export default function LoginPage() {
       }
       return;
     }
+    setLevel("matric");
     await switchRole(customRole);
     router.push("/student");
   };
@@ -120,9 +129,52 @@ export default function LoginPage() {
             YOUR BOARD EXAM AI GURU
           </p>
           <p className="text-[11px] text-slate-400 mt-1">
-            Free for every Class 9 &amp; 10 student • BSEK &amp; AKU-EB
+            Free for every student • Matric (BSEK &amp; AKU-EB) and Inter (BIEK)
           </p>
         </div>
+
+        {/* Which board: Matric or Inter */}
+        <div className="mb-5">
+          <p className="text-[11px] text-slate-300 font-semibold text-center mb-2">Which board are you preparing for?</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Board level">
+            <button
+              type="button"
+              onClick={() => setLevelState("matric")}
+              aria-pressed={level === "matric"}
+              className={`p-3 rounded-xl border text-left transition-all ${level === "matric" ? "bg-brand-emerald/15 border-brand-emerald" : "bg-slate-900/80 border-slate-700 hover:border-brand-emerald"}`}
+            >
+              <span className="block text-sm font-bold text-white">Matric Board</span>
+              <span className="block text-[10px] text-slate-400">Class 9-10 • BSEK &amp; AKU-EB</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLevelState("inter")}
+              aria-pressed={level === "inter"}
+              className={`p-3 rounded-xl border text-left transition-all ${level === "inter" ? "bg-sky-500/15 border-sky-400" : "bg-slate-900/80 border-slate-700 hover:border-sky-400"}`}
+            >
+              <span className="block text-sm font-bold text-white">Inter Board</span>
+              <span className="block text-[10px] text-slate-400">Class XI-XII • BIEK Karachi</span>
+            </button>
+          </div>
+        </div>
+
+        {level === "inter" && (
+          <div className="space-y-3">
+            <p className="text-[11px] text-slate-400 text-center">
+              Real BIEK past papers, chapter-wise MCQ practice and an AI Guru for Inter. No PIN needed.
+            </p>
+            <button
+              type="button"
+              onClick={enterInter}
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-sky-400 to-brand-emerald font-bold text-slate-950 text-sm hover:opacity-95 shadow-lg transition-all flex items-center justify-center gap-2"
+            >
+              <span>Enter Inter (XI-XII)</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {level === "matric" && (<>
 
         {/* Urdu Audio Briefing Player */}
         <div className="mb-5 p-3 rounded-xl bg-gradient-to-r from-emerald-950/60 to-slate-900 border border-emerald-500/30 text-center shadow-inner">
@@ -368,6 +420,8 @@ export default function LoginPage() {
             </button>
           </form>
         )}
+
+        </>)}
 
         {/* Security & ERP Bridge Footer */}
         <div className="mt-6 pt-4 border-t border-slate-800/80 text-center">

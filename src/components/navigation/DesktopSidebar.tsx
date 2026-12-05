@@ -46,7 +46,17 @@ export default function DesktopSidebar() {
     { label: "Teacher Gold Notes", href: "/teacher/gold-notes", icon: Award },
   ];
 
-  const links = isTeacher ? teacherLinks : studentLinks;
+  // Inter (BIEK Class XI-XII) has its own section of the app
+  const interLinks = [
+    { label: "Inter Home", href: "/inter", icon: LayoutDashboard },
+    { label: "BIEK MCQ Practice", href: "/inter/practice", icon: Target },
+    { label: "BIEK Past Papers", href: "/inter/past-papers", icon: BookOpen },
+    { label: "AI Guru (Inter)", href: "/inter/guru", icon: MessageSquareHeart },
+    { label: "Switch to Matric", href: "/student", icon: GraduationCap },
+  ];
+  const onInter = (pathname || "").startsWith("/inter");
+
+  const links = isTeacher ? teacherLinks : onInter ? interLinks : [...studentLinks, { label: "Switch to Inter (XI-XII)", href: "/inter", icon: GraduationCap }];
 
   return (
     <aside className="no-print hidden md:flex flex-col w-64 bg-[#0B1120] border-r border-slate-800/80 p-4 shrink-0 h-[calc(100vh-45px)] sticky top-[45px] overflow-y-auto">

@@ -14,6 +14,7 @@ export default function RoleSwitcherBar() {
   const [showHelpModal, setShowHelpModal] = useState(false);
   const router = useRouter();
   const pathname = usePathname() || "";
+  const onInter = pathname.startsWith("/inter");
 
   // Switching role also moves you to that role's home if you are on the other role's pages.
   const switchRole = async (role: "student_10" | "student_09" | "teacher" | "campus_head") => {
@@ -54,6 +55,9 @@ export default function RoleSwitcherBar() {
           <span className="hidden md:inline">Role:</span>
         </span>
 
+        {/* Matric demo students; hidden on the Inter pages */}
+        {!onInter && (
+        <>
         <button
           onClick={() => switchRole("student_10")}
           disabled={isLoading}
@@ -77,9 +81,14 @@ export default function RoleSwitcherBar() {
         >
           Class 9 (Hamza)
         </button>
+        </>
+        )}
 
         {/* Exam board: everything a student sees (papers, chapters, practice, radar, AI Guru) follows this choice */}
-        {!isTeacherRole && (
+        {!isTeacherRole && onInter && (
+          <span className="ml-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-400 text-slate-950">Inter • BIEK</span>
+        )}
+        {!isTeacherRole && !onInter && (
           <div className="ml-1 flex items-center gap-1 bg-slate-900/80 border border-slate-700 rounded-full p-0.5" role="group" aria-label="Exam board">
             {(["BSEK", "AKU-EB"] as const).map((b) => (
               <button

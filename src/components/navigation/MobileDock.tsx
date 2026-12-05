@@ -26,7 +26,14 @@ export default function MobileDock() {
     { label: "Heatmap", href: "/teacher/heatmap", icon: BarChart3 },
   ];
 
-  const tabs = isTeacher ? teacherTabs : studentTabs;
+  const interTabs = [
+    { label: "Inter", href: "/inter", icon: LayoutDashboard },
+    { label: "Practice", href: "/inter/practice", icon: Target },
+    { label: "Papers", href: "/inter/past-papers", icon: FileText },
+    { label: "AI Guru", href: "/inter/guru", icon: MessageSquareHeart },
+  ];
+
+  const tabs = isTeacher ? teacherTabs : (pathname || "").startsWith("/inter") ? interTabs : studentTabs;
 
   return (
     <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1120]/95 backdrop-blur-md border-t border-slate-800/80 px-2 py-1 shadow-lg">
