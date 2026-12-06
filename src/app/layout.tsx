@@ -9,12 +9,12 @@ import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://boardbrain.schoolos.com.pk"),
-  title: "BoardBrain | Your Board Exam AI Guru - BSEK & AKU-EB",
-  description: "BoardBrain: syllabus-based Pakistani Board (BSEK Karachi & AKU-EB) academic intelligence platform and AI Guru for Class 9 & 10 students and teachers.",
+  title: "BoardBrain | Your Board Exam AI Guru - Matric (BSEK, AKU-EB) & Inter (BIEK)",
+  description: "BoardBrain: syllabus-based Pakistani Board (BSEK Karachi & AKU-EB) academic intelligence platform and AI Guru for Matric (Class 9-10) and Inter (Class XI-XII, BIEK Karachi) students and teachers.",
   openGraph: {
     siteName: "BoardBrain",
-    title: "BoardBrain | Free Matric AI Guru for BSEK & AKU-EB",
-    description: "Free Class 9 & 10 past papers, model papers, practice and an AI Guru that explains in English and Urdu.",
+    title: "BoardBrain | Free Matric & Inter AI Guru for Karachi Boards",
+    description: "Free Class 9-12 past papers (BSEK, AKU-EB, BIEK), practice and an AI Guru that explains in English and Urdu.",
     images: [{ url: "/og-boardbrain.png", width: 1200, height: 630, alt: "BoardBrain - free Matric past papers and AI Guru" }],
     locale: "en_PK",
     type: "website",

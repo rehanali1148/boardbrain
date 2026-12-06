@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/authContext";
+import { useInterProfile } from "@/lib/inter/useInter";
 import {
   LayoutDashboard,
   Target,
@@ -58,6 +59,9 @@ export default function DesktopSidebar() {
 
   const links = isTeacher ? teacherLinks : onInter ? interLinks : [...studentLinks, { label: "Switch to Inter (XI-XII)", href: "/inter", icon: GraduationCap }];
 
+  const { profile: interProfile } = useInterProfile();
+  const onInterPage = (pathname || "").startsWith("/inter");
+
   return (
     <aside className="no-print hidden md:flex flex-col w-64 bg-[#0B1120] border-r border-slate-800/80 p-4 shrink-0 h-[calc(100vh-45px)] sticky top-[45px] overflow-y-auto">
       {/* User Mini Profile Card */}
@@ -69,10 +73,12 @@ export default function DesktopSidebar() {
           <div className="overflow-hidden">
             <h4 className="text-xs font-bold text-slate-100 truncate">{user?.full_name}</h4>
             <p className="text-[11px] text-slate-400 capitalize">
-              {user?.role === "teacher" ? "Faculty" : `Class ${user?.class_grade || 10} • ${user?.section || 'A'}`}
+              {user?.role === "teacher"
+                ? "Faculty"
+                : `Class ${onInterPage ? (interProfile.cls === 11 ? "XI" : "XII") : user?.class_grade || 10}${user?.section ? ` • ${user.section}` : ""}${user?.campus ? ` • ${user.campus}` : ""}`}
             </p>
             <p className="text-[10px] text-brand-emerald font-semibold">
-              {user?.board || "BSEK"}
+              {onInterPage ? `BIEK • ${interProfile.group}` : user?.board || "BSEK"}
             </p>
           </div>
         </div>

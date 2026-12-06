@@ -18,7 +18,7 @@ interface Source {
 interface Msg {
   role: "user" | "guru";
   text: string;
-  data?: { headline?: string; explanation?: string; board_answer?: string; formula?: string; step_tip?: string; challenge_question?: string };
+  data?: { headline?: string; explanation?: string; real_life_example?: string; board_answer?: string; formula?: string; step_tip?: string; challenge_question?: string };
   sources?: Source[];
 }
 
@@ -104,6 +104,12 @@ export default function InterGuruPage() {
             <div key={i} className="max-w-[95%] bg-[#10192D] border border-slate-800 rounded-2xl p-4 space-y-2 text-sm text-slate-200">
               {m.data?.headline && <p className="font-bold text-white">{m.data.headline}</p>}
               <p className="whitespace-pre-line">{m.data?.explanation || m.text}</p>
+              {m.data?.real_life_example ? (
+                <p className="text-xs text-slate-200 bg-emerald-950/30 border border-emerald-800/50 rounded-xl p-2.5 whitespace-pre-line">
+                  <span className="font-bold text-brand-emerald">Real-life example: </span>
+                  {m.data.real_life_example}
+                </p>
+              ) : null}
               {m.data?.formula ? <p className="font-mono text-xs text-sky-300">{m.data.formula}</p> : null}
               {m.data?.board_answer ? (
                 <div className="bg-slate-900/80 border border-slate-700 rounded-xl p-3">

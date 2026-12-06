@@ -67,7 +67,7 @@ export default function RoleSwitcherBar() {
               : "bg-slate-800 text-slate-300 hover:bg-slate-700"
           }`}
         >
-          Class 10 (Areeba)
+          Class 10
         </button>
 
         <button
@@ -79,7 +79,7 @@ export default function RoleSwitcherBar() {
               : "bg-slate-800 text-slate-300 hover:bg-slate-700"
           }`}
         >
-          Class 9 (Hamza)
+          Class 9
         </button>
         </>
         )}

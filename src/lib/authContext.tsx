@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { getDemoToken, UserProfile } from "./api";
 import { parseBoard, type Board } from "./boards";
+import { getMe, type Me } from "./me";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -51,6 +52,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isReady, setIsReady] = useState<boolean>(false);
   const [board, setBoardState] = useState<Board>("BSEK");
+  // The visitor's own name/class/college from the welcome screen (device only)
+  const [me, setMeState] = useState<Me | null>(null);
+  useEffect(() => {
+    const load = () => setMeState(getMe());
+    load();
+    window.addEventListener("boardbrain-me", load);
+    return () => window.removeEventListener("boardbrain-me", load);
+  }, []);
 
   useEffect(() => {
     try {
@@ -175,10 +184,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   // Students see everything for the board they picked; staff keep their own profile.
-  const effectiveUser = useMemo(
-    () => (user && user.role === "student" ? { ...user, board } : user),
-    [user, board]
-  );
+  // Their own name and school replace the demo persona's when they filled in the welcome screen.
+  const effectiveUser = useMemo(() => {
+    if (!user) return user;
+    const own = me && me.name.trim() ? { full_name: me.name.trim(), campus: me.college?.trim() || "", section: "" } : {};
+    if (user.role === "student") return { ...user, ...(me?.type ? own : {}), board };
+    if (user.role === "teacher" && me?.type === "teacher") return { ...user, ...own, subject: me.subject || user.subject };
+    return user;
+  }, [user, board, me]);
 
   return (
     <AuthContext.Provider

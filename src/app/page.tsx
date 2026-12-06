@@ -37,7 +37,7 @@ export default function HomePage() {
               href="/login"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-950/50 transition-all transform hover:-translate-y-0.5"
             >
-              <span>Pilot Login</span>
+              <span>Start free</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -61,7 +61,7 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 text-base sm:text-xl text-slate-300 max-w-2xl font-normal leading-relaxed">
-          Built specifically for Sindh Board (BSEK) & Aga Khan University Examination Board (AKU-EB). 
+          Built for Karachi&apos;s boards: Matric (BSEK &amp; AKU-EB) and now Inter (BIEK, Class XI-XII). 
           Empowering educators with 60-second exam generation and equipping students with personalized 24/7 AI tutoring.
         </p>
 
@@ -72,7 +72,7 @@ export default function HomePage() {
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-base shadow-xl shadow-emerald-900/40 transition-all transform hover:-translate-y-0.5"
           >
             <GraduationCap className="w-5 h-5" />
-            <span>Launch Academic Pilot</span>
+            <span>Start free</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
 
@@ -85,11 +85,24 @@ export default function HomePage() {
           </Link>
         </div>
 
+        {/* Matric or Inter: the two doors */}
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-2xl text-left">
+          <Link href="/login" className="p-4 rounded-2xl bg-[#0F172A] border border-emerald-500/30 hover:border-emerald-400 transition-all">
+            <span className="block text-base font-black text-white">Matric • Class 9 &amp; 10</span>
+            <span className="block text-xs text-slate-400 mt-1">BSEK &amp; AKU-EB past papers, MCQ practice, AI Guru</span>
+          </Link>
+          <Link href="/login" className="p-4 rounded-2xl bg-[#0F172A] border border-sky-500/40 hover:border-sky-400 transition-all relative">
+            <span className="absolute top-3 right-3 text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-amber text-slate-950">NEW</span>
+            <span className="block text-base font-black text-white">Inter • Class XI &amp; XII</span>
+            <span className="block text-xs text-slate-400 mt-1">7,700+ real BIEK past-paper questions, 2005-2025</span>
+          </Link>
+        </div>
+
         {/* Trust & Pilot Proof */}
         <div className="mt-12 pt-8 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center w-full max-w-3xl">
           <div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-400">2 Boards</div>
-            <div className="text-xs text-slate-400 mt-1">BSEK &amp; AKU-EB, Class 9-10</div>
+            <div className="text-2xl sm:text-3xl font-black text-emerald-400">3 Boards</div>
+            <div className="text-xs text-slate-400 mt-1">BSEK, AKU-EB &amp; BIEK, Class 9-12</div>
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-sky-400">100%</div>

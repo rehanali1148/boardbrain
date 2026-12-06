@@ -5,13 +5,16 @@ import Link from "next/link";
 import { GraduationCap, Target, FileText, MessageSquareHeart, BookOpen, Info } from "lucide-react";
 import { GROUP_SUBJECTS, INTER_GROUPS, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
 import { getInterMeta, useInterProfile, setLevel } from "@/lib/inter/useInter";
+import { getMe, firstName } from "@/lib/me";
 
 export default function InterHomePage() {
   const { profile, update, ready } = useInterProfile();
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
+  const [hello, setHello] = useState("");
 
   useEffect(() => {
     setLevel("inter");
+    setHello(firstName(getMe()?.name));
     getInterMeta().then(setMeta).catch(() => setMeta([]));
   }, []);
 
@@ -25,6 +28,11 @@ export default function InterHomePage() {
           <GraduationCap className="w-3.5 h-3.5" />
           <span>Inter • Karachi Board (BIEK)</span>
         </div>
+        {hello && (
+          <p className="text-sm text-slate-200">
+            Assalam-o-Alaikum, <span className="font-bold text-brand-amber">{hello}</span>!
+          </p>
+        )}
         <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight">Inter Board Prep: Class XI &amp; XII</h1>
         <p className="text-xs md:text-sm text-slate-300">
           Real BIEK past papers with worked-out answers, chapter-wise MCQ practice and an AI Guru for Inter students.

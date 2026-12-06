@@ -155,7 +155,7 @@ export default function SocraticUstadPage() {
         learner_profile: learnerSummaryForAI(),
       });
       if (ai?.detected_subject) setLastSubject(ai.detected_subject);
-      const explanation = [ai.explanation, ai.board_answer ? `\n📝 Board answer:\n${ai.board_answer}` : ""].join("");
+      const explanation = [ai.explanation, ai.real_life_example ? `\n\n🌍 Real-life example:\n${ai.real_life_example}` : "", ai.board_answer ? `\n📝 Board answer:\n${ai.board_answer}` : ""].join("");
       setMessages([
         ...newMsgs,
         {

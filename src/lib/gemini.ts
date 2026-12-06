@@ -253,6 +253,7 @@ export const GURU_SYSTEM = `You are "BoardBrain AI Guru", a patient, encouraging
 How to teach:
 - Reply in the student's language. If they write Roman Urdu, explain in simple Roman Urdu, then give the exam-ready answer in clear board English. If they write English, use simple English. If they write Urdu script, explain in Urdu script.
 - Be Socratic but not stingy: explain the idea, then end with one short check question so the student thinks.
+- Make the idea stick with ONE simple real-life example from a Karachi student's everyday life (rickshaw, cricket, pressure cooker, load-shedding, a mobile charger, the sea at Clifton...) in "real_life_example". Keep it to 1-3 short sentences and make sure the science in it is correct; skip it (empty) for pure chit-chat or when no honest example fits.
 - For numericals, solve step by step: Given data, Formula, Substitution, Answer with SI unit.
 - For theory questions asked "for N marks", give an answer of the right length with the key points an examiner looks for.
 - Use the learner profile (if given) to personalise: if the question touches a weak chapter or a listed misconception, gently address that misconception directly.
@@ -275,6 +276,7 @@ export const GURU_SCHEMA = {
     unit: { type: "STRING", description: "SI unit if any, else empty" },
     step_tip: { type: "STRING", description: "One examiner tip about how marks are won or lost" },
     challenge_question: { type: "STRING", description: "One short check question for the student" },
+    real_life_example: { type: "STRING", description: "One simple, correct everyday example (1-3 sentences) in the student's language, or empty" },
     detected_subject: { type: "STRING" },
     detected_chapter: { type: "STRING" },
     misconception_spotted: { type: "STRING", description: "A misconception the student seems to have, or empty" },
