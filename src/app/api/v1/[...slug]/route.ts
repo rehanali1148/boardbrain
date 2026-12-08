@@ -84,6 +84,14 @@ async function limited(kind: string, req: NextRequest, perDevice: number, perAdd
   return dev > perDevice || ip > perAddress;
 }
 
+/** Same as limited(), counted per day (teacher actions that publish to students, now that teacher tools are open). */
+async function dailyLimited(kind: string, req: NextRequest, perDevice: number, perAddress: number) {
+  const [dev, ip] = await countHits([`${kind}:${clientId(req)}`, `${kind}-ip:${clientIp(req)}`], 86400);
+  return dev > perDevice || ip > perAddress;
+}
+const DAILY_LIMIT = (what: string) =>
+  NextResponse.json({ detail: `Daily limit reached for ${what}. It resets tomorrow; for more, message the BoardBrain page.` }, { status: 429 });
+
 /**
  * STATE: teacher gold notes, student doubts and teacher-awarded badges live in lib/store.ts (Upstash Redis when
  * connected, so they survive deploys; this instance's memory otherwise). The Mistake Vault list below is still
@@ -114,14 +122,16 @@ const STAFF_ROLES = ["teacher", "campus_head"];
 /** Staff PIN: the STAFF_PIN env var, or 1234 until one is set (owner decision, 27 Nov 2026, pilot only). */
 const staffPin = () => process.env.STAFF_PIN || "1234";
 
-function staffSignature(role: string, ts: string) {
+function staffSignature(role: string, ts: string, open = false) {
   const secret = staffPin();
-  return createHmac("sha256", `boardbrain-staff:${secret}`).update(`${role}.${ts}`).digest("hex").slice(0, 32);
+  // "open" = a teacher who came in without the staff PIN (owner decision 8 Dec 2026: teacher tools open to all,
+  // with daily limits). Signed with a different key so it can never pass as a PIN-verified (or campus head) token.
+  return createHmac("sha256", `boardbrain-${open ? "open-teacher" : "staff"}:${secret}`).update(`${role}.${ts}`).digest("hex").slice(0, 32);
 }
 
-function issueToken(role: string) {
+function issueToken(role: string, open = false) {
   const ts = String(Date.now());
-  return STAFF_ROLES.includes(role) ? `demo_jwt_token_${role}_${ts}_${staffSignature(role, ts)}` : `demo_jwt_token_${role}_${ts}`;
+  return STAFF_ROLES.includes(role) ? `demo_jwt_token_${role}_${ts}_${staffSignature(role, ts, open)}` : `demo_jwt_token_${role}_${ts}`;
 }
 
 function roleFromRequest(req: NextRequest): string | null {
@@ -131,10 +141,18 @@ function roleFromRequest(req: NextRequest): string | null {
   const [, role, ts, sig] = m;
   if (!STAFF_ROLES.includes(role)) return role;
   if (!sig) return null;
-  const expected = staffSignature(role, ts);
-  const ok = sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  const same = (e: string) => sig.length === e.length && timingSafeEqual(Buffer.from(sig), Buffer.from(e));
+  const ok = same(staffSignature(role, ts)) || (role === "teacher" && same(staffSignature(role, ts, true)));
   const fresh = Date.now() - Number(ts) < 14 * 24 * 3600 * 1000; // staff sessions last 14 days
   return ok && fresh ? role : null;
+}
+
+/** True only for a teacher token issued after the correct staff PIN (not an open, no-PIN teacher). */
+function pinVerified(req: NextRequest) {
+  const m = (req.headers.get("authorization") || "").match(/demo_jwt_token_(teacher|campus_head)_(\d+)_([a-f0-9]{32})/);
+  if (!m) return false;
+  const e = staffSignature(m[1], m[2]);
+  return m[3].length === e.length && timingSafeEqual(Buffer.from(m[3]), Buffer.from(e));
 }
 
 /** Teacher-only endpoints refuse students (and requests with no token). */
@@ -583,7 +601,9 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (path === "auth/demo-token") {
     const requested = body.role_key || body.roleKey || "student_10";
     const roleKey = USER_PROFILES[requested] ? requested : "student_10";
-    if (STAFF_ROLES.includes(roleKey)) {
+    // Teachers may come in without a PIN (open teacher tools, daily limits); a PIN, if typed, must be right.
+    const openTeacher = roleKey === "teacher" && !String(body.staff_pin || "");
+    if (STAFF_ROLES.includes(roleKey) && !openTeacher) {
       const pin = staffPin();
       if (!pin) {
         return NextResponse.json({ detail: "STAFF_LOCKED: teacher login is not set up yet. Ask the school admin." }, { status: 403 });
@@ -596,7 +616,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     }
     const profile = USER_PROFILES[roleKey];
     return NextResponse.json({
-      access_token: issueToken(roleKey),
+      access_token: issueToken(roleKey, openTeacher),
       token_type: "bearer",
       user: profile,
     });
@@ -606,6 +626,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (path === "teacher/generate-exam") {
     const denied = requireStaff(req);
     if (denied) return denied;
+    if (await dailyLimited("exam-gen", req, 40, 600)) return DAILY_LIMIT("paper generation");
     return NextResponse.json(generateExamPaper(body));
   }
 
@@ -904,6 +925,7 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
   if (replyMatch) {
     const denied = requireStaff(req);
     if (denied) return denied;
+    if (await dailyLimited("doubt-reply", req, 30, 300)) return DAILY_LIMIT("doubt replies");
     const found = (await doubts()).find((d) => String(d.id) === replyMatch[1]);
     if (!found) return NextResponse.json({ detail: "Doubt not found" }, { status: 404 });
     const reply = String(body.teacher_reply || "").trim();
@@ -917,13 +939,15 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
   if (path === "teacher/gold-notes") {
     const denied = requireStaff(req);
     if (denied) return denied;
+    if (await dailyLimited("gold-note", req, 5, 40)) return DAILY_LIMIT("Gold Notes");
     const topic = String(body.topic || "").trim();
     const tip = String(body.gold_tip_text || "").trim();
     if (!topic || !tip) return NextResponse.json({ detail: "Topic and tip are both required" }, { status: 400 });
     const note = {
       id: Date.now(),
-      teacher_name: String(body.teacher_name || "Sir Farhan Ahmed").slice(0, 80),
-      campus: String(body.campus || "Saddar").slice(0, 40),
+      teacher_name: String(body.teacher_name || "Teacher").slice(0, 80),
+      campus: String(body.campus || "").slice(0, 40),
+      verified: pinVerified(req), // false = an open (no-PIN) teacher; lets the owner hide these later if misused
       class_grade: Number(body.class_grade) || 10,
       subject: String(body.subject || "Physics").slice(0, 40),
       topic: topic.slice(0, 200),
@@ -938,6 +962,7 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
   if (path === "teacher/award-badge") {
     const denied = requireStaff(req);
     if (denied) return denied;
+    if (await dailyLimited("badge", req, 30, 300)) return DAILY_LIMIT("badges");
     const url = new URL(req.url);
     const studentId = Number(url.searchParams.get("student_id") || body.student_id);
     if (!studentId) return NextResponse.json({ detail: "student_id is required" }, { status: 400 });

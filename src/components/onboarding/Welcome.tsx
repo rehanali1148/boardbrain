@@ -80,7 +80,8 @@ export default function Welcome() {
     }
     setLevel("matric");
     if (m.board) setBoard(m.board);
-    if (m.type === "teacher" && staffPin) {
+    if (m.type === "teacher") {
+      // Teacher tools are open to every teacher (daily limits on the server); a staff PIN, if typed, must be right.
       await switchRole("teacher", staffPin); // throws on a wrong PIN
       router.push("/teacher");
       return;
@@ -107,7 +108,7 @@ export default function Welcome() {
       await enter(m, type === "teacher" && teachLevel === "matric" && pin.trim() ? pin.trim() : undefined);
     } catch (e2: any) {
       const msg = String(e2?.message || "");
-      setErr(msg.includes("STAFF_PIN_WRONG") ? "That staff PIN is not correct. Leave it empty to open the study material." : "Could not open the teacher tools. Check your connection and try again.");
+      setErr(msg.includes("STAFF_PIN_WRONG") ? "That staff PIN is not correct. Leave it empty to continue without it." : "Could not open the teacher tools. Check your connection and try again.");
     }
   };
 
@@ -279,10 +280,10 @@ export default function Welcome() {
       {type === "teacher" && teachLevel === "matric" && (
         <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-700/40 space-y-1.5">
           <label className="text-[11px] font-semibold text-amber-200 flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5" /> Staff PIN for teacher tools <span className="text-slate-400 font-normal">(optional)</span>
+            <Lock className="w-3.5 h-3.5" /> School staff PIN <span className="text-slate-400 font-normal">(optional, most teachers leave this empty)</span>
           </label>
-          <input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Leave empty to open the study material" className={input} maxLength={12} />
-          <p className="text-[10px] text-slate-400">The paper generator and class tools need a staff PIN. Without it you can still use every past paper, MCQ and the AI Guru.</p>
+          <input type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="Leave empty" className={input} maxLength={12} />
+          <p className="text-[10px] text-slate-400">Every teacher gets the paper generator, Gold Notes for students and doubt replies free, with a fair daily limit.</p>
         </div>
       )}
       {type === "teacher" && teachLevel === "inter" && (

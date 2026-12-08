@@ -135,12 +135,12 @@ export async function storeHealth(): Promise<string> {
 const memHits = new Map<string, { n: number; until: number }>();
 
 /** Count one more request for each key in the current minute; returns the new counts. */
-export async function countHits(keys: string[]): Promise<number[]> {
-  const minute = Math.floor(Date.now() / 60000);
-  const full = keys.map((k) => `${PREFIX}rl:${k}:${minute}`);
+export async function countHits(keys: string[], windowSec = 60): Promise<number[]> {
+  const bucket = Math.floor(Date.now() / (windowSec * 1000));
+  const full = keys.map((k) => `${PREFIX}rl:${k}:${windowSec === 60 ? "" : windowSec + "s:"}${bucket}`);
   if (storeKind() === "redis") {
     try {
-      const res = await redis(full.flatMap((k) => [["INCR", k], ["EXPIRE", k, 120]]));
+      const res = await redis(full.flatMap((k) => [["INCR", k], ["EXPIRE", k, windowSec * 2]]));
       return full.map((_, i) => Number(res[i * 2]));
     } catch (e) {
       fallback(e);
@@ -150,7 +150,7 @@ export async function countHits(keys: string[]): Promise<number[]> {
   if (memHits.size > 20000) memHits.clear();
   return full.map((k) => {
     const cur = memHits.get(k);
-    const next = cur && cur.until > now ? { n: cur.n + 1, until: cur.until } : { n: 1, until: now + 120000 };
+    const next = cur && cur.until > now ? { n: cur.n + 1, until: cur.until } : { n: 1, until: now + windowSec * 2000 };
     memHits.set(k, next);
     return next.n;
   });
