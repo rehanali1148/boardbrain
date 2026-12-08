@@ -8,7 +8,14 @@
  * is used. If nothing is configured or everything is resting, it throws and the pages use their built-in content.
  */
 
-const GEMINI_MODELS = [process.env.GEMINI_MODEL || "gemini-2.5-flash", process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash-lite"];
+// gemini-2.5-flash was retired on 1 Dec 2026; current models follow as fallbacks so a retired name never leaves Gemini dead
+const GEMINI_MODELS = Array.from(
+  new Set(
+    [process.env.GEMINI_MODEL, process.env.GEMINI_FALLBACK_MODEL, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-latest"].filter(
+      (m): m is string => !!m
+    )
+  )
+);
 const geminiKey = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
 const ollamaUrl = () => (process.env.OLLAMA_URL || "").replace(/\/+$/, "");
 
