@@ -31,6 +31,17 @@ export function interMeta(): InterMetaSubject[] {
   return out;
 }
 
+/**
+ * Notes were written for the people checking the bank ("teacher to confirm", "I could not verify").
+ * Students only see the parts that help them (misprints, why the answer is what it is).
+ */
+const INTERNAL = /teacher|\bI (could|am|think|have|cannot|can.t)\b|could not (be )?verif|to confirm|should confirm|unverified|not settled/i;
+export function studentNote(n?: string): string | undefined {
+  if (!n) return undefined;
+  const kept = n.split(/(?<=[.;])\s+/).filter((part) => !INTERNAL.test(part)).join(" ").trim().replace(/[;,]\s*$/, "");
+  return kept || undefined;
+}
+
 export function interQuestions(f: { cls?: number; subject?: string; topic?: string; year?: number; type?: string; limit?: number }): InterRecord[] {
   let r = ALL.filter(
     (q) =>
@@ -41,7 +52,7 @@ export function interQuestions(f: { cls?: number; subject?: string; topic?: stri
       (!f.type || q.t === f.type)
   );
   if (f.limit) r = r.slice(0, f.limit);
-  return r;
+  return r.map((q) => (q.n ? { ...q, n: studentNote(q.n) } : q));
 }
 
 export interface InterSource {

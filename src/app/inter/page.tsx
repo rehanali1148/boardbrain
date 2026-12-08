@@ -78,6 +78,16 @@ export default function InterHomePage() {
         </div>
       )}
 
+      {ready && profile.group === "Humanities" && (
+        <div className="bg-[#10192D] border border-amber-700/50 rounded-2xl p-4 text-sm text-slate-200 flex gap-3">
+          <Info className="w-5 h-5 text-brand-amber shrink-0" />
+          <p>
+            Computer Science (Arts Group) is ready. The other Humanities subjects are being added from the real BIEK past papers.
+            Meanwhile you can ask the AI Guru about any subject.
+          </p>
+        </div>
+      )}
+
       {subjects.length > 0 && (
         <div className="bg-[#10192D] border border-slate-800 rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
@@ -108,7 +118,7 @@ export default function InterHomePage() {
         <Link href="/inter/practice" className="p-4 rounded-2xl bg-[#10192D] border border-slate-800 hover:border-brand-emerald space-y-1">
           <Target className="w-6 h-6 text-brand-emerald" />
           <p className="text-sm font-bold text-white">MCQ Practice</p>
-          <p className="text-xs text-slate-400">Chapter-wise, from real BIEK papers, answers explained.</p>
+          <p className="text-xs text-slate-400">Chapter-wise, from real BIEK papers, with checked answers.</p>
         </Link>
         <Link href="/inter/past-papers" className="p-4 rounded-2xl bg-[#10192D] border border-slate-800 hover:border-sky-500 space-y-1">
           <FileText className="w-6 h-6 text-sky-400" />

@@ -25,10 +25,10 @@ import {
 /** AKU-EB students get AKU-EB's own practical list (Paper III); Karachi Board students keep the viva lab. */
 export default function LabPracticalsPage() {
   const { user } = useAuth();
-  return parseBoard(user?.board) === "AKU-EB" ? <AkuebLabs /> : <BsekLabs />;
+  return parseBoard(user?.board) === "AKU-EB" ? <AkuebLabs /> : <BsekLabs grade={Number(user?.class_grade) || 10} />;
 }
 
-function BsekLabs() {
+function BsekLabs({ grade }: { grade: number }) {
   const [practicals, setPracticals] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<"viva" | "spotting" | "table_audit">("viva");
   const [selectedSubject, setSelectedSubject] = useState<"Physics" | "Chemistry" | "Biology">("Physics");
@@ -330,6 +330,11 @@ function BsekLabs() {
           <p className="text-xs text-slate-400 mt-0.5">
             BSEK & AKU-EB Practical Distribution: Journal (3M) + Observation Table (8M) + Oral Viva Voce (4M).
           </p>
+          {grade === 9 && (
+            <p className="text-xs text-amber-300 mt-2">
+              These are Class 10 BSEK practicals. The Class 9 practical list is being added; until then, use these to get ahead.
+            </p>
+          )}
         </div>
 
         {/* 3 Arena Mode Pills */}

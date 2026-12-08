@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, MessageSquareHeart } from "lucide-react";
-import { GROUP_SUBJECTS, INTER_SUBJECTS, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
+import { GROUP_SUBJECTS, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
 
 const L = ["A", "B", "C", "D"] as const;
@@ -11,7 +11,7 @@ const SECTION = { A: "Section A: Multiple Choice Questions", B: "Section B: Shor
 
 export default function InterPastPapersPage() {
   const { profile, ready } = useInterProfile();
-  const groupSubjects = GROUP_SUBJECTS[profile.group].length ? GROUP_SUBJECTS[profile.group] : [...INTER_SUBJECTS];
+  const groupSubjects = GROUP_SUBJECTS[profile.group];
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
   const [subject, setSubject] = useState("");
   const [year, setYear] = useState<number | 0>(0);
@@ -22,7 +22,7 @@ export default function InterPastPapersPage() {
     getInterMeta().then(setMeta).catch(() => setMeta([]));
   }, []);
   useEffect(() => {
-    if (ready && !subject) setSubject(groupSubjects[0]);
+    if (ready && !subject) setSubject(groupSubjects[0] || "");
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const years = useMemo(() => meta.find((m) => m.subject === subject && m.cls === profile.cls)?.years || [], [meta, subject, profile.cls]);
@@ -44,6 +44,19 @@ export default function InterPastPapersPage() {
     const groups = Array.from(new Set(qs.map((q) => q.g)));
     return groups.map((g) => ({ group: g, sections: ["A", "B", "C"].map((s) => ({ s, items: qs.filter((q) => q.g === g && q.sec === s) })).filter((x) => x.items.length) }));
   }, [qs]);
+
+  if (ready && !groupSubjects.length) {
+    return (
+      <div className="space-y-5 max-w-3xl mx-auto">
+        <Link href="/inter" className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1">
+          <ArrowLeft className="w-3.5 h-3.5" /> Inter home
+        </Link>
+        <p className="text-sm text-slate-300 bg-[#10192D] border border-slate-800 rounded-2xl p-6 text-center">
+          {profile.group} past papers are being typed from the real BIEK papers and will appear here soon.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
@@ -127,7 +140,7 @@ export default function InterPastPapersPage() {
                   </div>
                   {shown[q.id] && (
                     <p className="text-xs text-emerald-300">
-                      {q.a ? `Answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}` : "No single correct option (see note)."}
+                      {q.a ? `Answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}` : "Answer not confirmed yet."}
                       {q.n ? <span className="block text-slate-400 mt-0.5">Note: {q.n}</span> : null}
                     </p>
                   )}

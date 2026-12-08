@@ -358,7 +358,7 @@ export default function PracticeBlitzPage() {
           </div>
         ) : questions.length === 0 ? (
           <div className="p-6 bg-[#10192D] border border-slate-800 rounded-xl text-center text-slate-400 text-xs">
-            Loading next set of questions...
+            No {selectedSubject} questions for your class and board yet. They are being added; try another subject for now.
           </div>
         ) : (
           questions.map((q, idx) => {

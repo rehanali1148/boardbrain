@@ -20,6 +20,11 @@ function read(): InterProfile {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (v && (v.cls === 11 || v.cls === 12) && INTER_GROUPS.includes(v.group)) return v;
+    // Lost or never saved: use what the student typed on the welcome screen, not a silent Class XI
+    const me = JSON.parse(localStorage.getItem("boardbrain_me") || "null");
+    if (me && (me.cls === 11 || me.cls === 12)) {
+      return { cls: me.cls, group: INTER_GROUPS.includes(me.group) ? me.group : DEFAULT.group };
+    }
   } catch {
     /* storage blocked */
   }

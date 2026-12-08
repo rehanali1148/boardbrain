@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/authContext";
-import { getStudentProgress, getStudentGoldNotes, getStudentBadges } from "@/lib/api";
+import { getStudentGoldNotes, getStudentBadges } from "@/lib/api";
 import { getInsights, getVault } from "@/lib/learnerModel";
 import OrientationVideoModal from "@/components/common/OrientationVideoModal";
 import { parseBoard, subjectsFor } from "@/lib/boards";
@@ -27,8 +27,6 @@ import {
 
 export default function StudentHomePage() {
   const { user } = useAuth();
-  const [progress, setProgress] = useState<any>(null);
-  const [loading, setLoading] = useState<boolean>(true);
   const [showVideoModal, setShowVideoModal] = useState<boolean>(false);
 
   useEffect(() => {
@@ -39,42 +37,6 @@ export default function StudentHomePage() {
       sessionStorage.setItem("bb_student_intro_seen", "1");
     }
   }, []);
-
-  useEffect(() => {
-    async function load() {
-      try {
-        const roleKey = user?.class_grade === 9 ? "student_09" : "student_10";
-        const data = await getStudentProgress();
-        // Incorporate any local blitz drill activity if available
-        let localPct = null;
-        try {
-          const stored = localStorage.getItem("boardbrain_last_score_pct");
-          if (stored) localPct = Number(stored);
-        } catch (e) {}
-
-        setProgress({
-          ...data,
-          theory_readiness_pct: localPct !== null ? Math.round((data.theory_readiness_pct + localPct) / 2) : data.theory_readiness_pct,
-          streak_days: data.streak_days || (user?.class_grade === 9 ? 6 : 5),
-          mistake_vault_pending_count: data.mistake_vault_pending_count ?? (user?.class_grade === 9 ? 1 : 2)
-        });
-      } catch (err) {
-        // Resilient fallback strictly matching student class
-        const isGrade9 = user?.class_grade === 9;
-        setProgress({
-          theory_readiness_pct: isGrade9 ? 72.0 : 76.5,
-          practical_readiness_pct: isGrade9 ? 80.0 : 84.0,
-          streak_days: isGrade9 ? 6 : 5,
-          mistake_vault_pending_count: isGrade9 ? 1 : 2,
-          weak_chapters: isGrade9 ? ["Dynamics", "Kinematics Equations"] : ["Refraction of Light & Optical Instruments", "Current Electricity"],
-          predicted_grade_band: "A-1 (Shield Active)",
-        });
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, [user]);
 
   // Expected start of the BSEK / AKU-EB Matric annual exams. Update when the board publishes the date sheet.
   const EXPECTED_EXAM_START = new Date("2027-04-01T00:00:00+05:00");

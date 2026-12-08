@@ -1175,6 +1175,7 @@ export function questionsFor(board: Board, subject: string, grade: number, chapt
     const ch = matches.filter((q) => q.chapter_name.toLowerCase().includes(c) || c.includes(q.chapter_name.toLowerCase()));
     if (ch.length) matches = ch;
   }
-  if (!matches.length) matches = bank.filter((q) => q.subject.toLowerCase() === sub);
-  return matches.length ? matches : bank.slice(0, 5);
+  // No questions for this subject and class yet: return nothing so the page can say "coming soon",
+  // never another class's or another subject's questions.
+  return matches;
 }

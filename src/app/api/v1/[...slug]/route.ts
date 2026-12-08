@@ -31,9 +31,19 @@ const AKUEB_GUIDE =
 /** Extra instructions for Inter (BIEK Class XI-XII) students: the base Guru prompt is written for Matric. */
 const INTER_GUIDE =
   "IMPORTANT: this student is NOT in Matric. They are an Intermediate (HSC) student, Class XI or XII, aged about 16 to 18, sitting the " +
-  "Board of Intermediate Education Karachi (BIEK) exam, Sindh Textbook Board Class XI-XII syllabus. Teach at Inter level (calculus, vectors, " +
-  "organic mechanisms, etc. are fair game) and ignore every Matric/Class 9-10 reference in the instructions above. BIEK papers: Section A = MCQs, " +
-  "Section B = short-answer questions (often with numericals), Section C = descriptive/long questions with choice. Never mention BSEK or AKU-EB.";
+  "Board of Intermediate Education Karachi (BIEK) exam, Sindh Textbook Board Class XI-XII syllabus. Teach at Inter level and ignore every Matric/Class 9-10 reference in the instructions above. BIEK papers: Section A = MCQs, " +
+  "Section B = short-answer questions (often with numericals), Section C = descriptive/long questions with choice. Never mention BSEK or AKU-EB. " +
+  "Match the class: Class XI covers e.g. vectors, motion, gases, matrices and functions; calculus (differentiation, integration) and organic " +
+  "reaction mechanisms are Class XII, so for a Class XI student only use them if the student asks.";
+
+/** Scanned text with broken symbols ("b” 4ac … a40") is not shown to students. */
+function readable(text: string): boolean {
+  const t = (text || "").trim();
+  if (t.length < 15) return false;
+  const words = t.split(/\s+/);
+  const junk = words.filter((w) => w.length <= 2 && !/^(a|an|is|of|to|in|on|at|by|if|or|as|be|it|we|do|no|so|up|i|ii|iv|vi|x|y|=|\+|-|\(|\))$/i.test(w)).length;
+  return junk / words.length < 0.35 && !t.includes("\uFFFD");
+}
 
 /** About 200 characters of a textbook passage, starting at the sentence that mentions the question's words. */
 function excerpt(text: string, question: string) {
@@ -266,37 +276,6 @@ const SAMPLE_DOUBTS: any[] = [
     teacher_reply: null,
     created_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
     is_sample: true
-  }
-];
-
-let liveMistakeVault: any[] = [
-  {
-    id: "MSTK-001",
-    question_id: "PHY10-SHM-001",
-    subject: "Physics",
-    grade: 10,
-    chapter_name: "Simple Harmonic Motion & Waves",
-    text_en: "If the mass of the bob of a simple pendulum is tripled, its time period will:",
-    user_answer: "Increase by 3 times",
-    correct_option: "Remain unchanged",
-    examiner_trap: "Examiner Trap: Students incorrectly think mass increases time period. Formula T = 2π√(L/g) has NO mass term!",
-    missed_at: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
-    retry_available_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
-    hours_left: 12
-  },
-  {
-    id: "MSTK-002",
-    question_id: "PHY10-OPT-001",
-    subject: "Physics",
-    grade: 10,
-    chapter_name: "Geometrical Optics",
-    text_en: "The focal length of a convex mirror according to standard sign convention is always:",
-    user_answer: "Positive",
-    correct_option: "Negative",
-    examiner_trap: "Convex lens has POSITIVE focus, but Convex mirror has NEGATIVE focus behind reflecting surface!",
-    missed_at: new Date(Date.now() - 50 * 3600 * 1000).toISOString(),
-    retry_available_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-    hours_left: 0
   }
 ];
 
@@ -558,31 +537,12 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
     });
   }
 
-  // 9. Student Mistake Vault
+  // 9-10. The Mistake Vault and progress live on each student's own device; the server keeps no shared list.
   if (path === "student/vault") {
-    return NextResponse.json(liveMistakeVault);
+    return NextResponse.json([]);
   }
-
-  // 10. Student Progress Dashboard Metrics
   if (path === "student/progress") {
-    const roleKey = url.searchParams.get("role_key") || "student_10";
-    const studentUser = roleKey.includes("09") ? USER_PROFILES.student_09 : USER_PROFILES.student_10;
-    return NextResponse.json({
-      student_name: studentUser.full_name,
-      class_grade: studentUser.class_grade,
-      board: studentUser.board,
-      campus: studentUser.campus,
-      theory_readiness_pct: studentUser.class_grade === 9 ? 72.0 : 76.5,
-      practical_readiness_pct: studentUser.class_grade === 9 ? 80.0 : 84.0,
-      streak_days: 5,
-      mistake_vault_pending_count: liveMistakeVault.length,
-      weak_chapters: studentUser.class_grade === 9
-        ? ["Dynamics", "Kinematics Equations"]
-        : ["Refraction of Light & Optical Instruments", "Current Electricity"],
-      predicted_grade_band: "A-1 (Shield Active)",
-      official_pass_mark_pct: 33,
-      pass_benchmark_met: true
-    });
+    return NextResponse.json({ detail: "Progress is kept on your own device." }, { status: 404 });
   }
 
   return NextResponse.json({ detail: `Unknown endpoint: ${path}` }, { status: 404 });
@@ -688,9 +648,13 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
         ...answer,
         source: "ai",
         engine: providerOf(engine),
-        past_sources: sources.slice(0, 3).map(({ score, ...s }) => s),
-        // Short excerpts only: the page shows where to read, not the book itself
-        textbook_sources: textbook.map((t) => ({ subject: t.subject, grade: t.grade, page: t.page, unit: t.unit, excerpt: excerpt(t.text, message) })),
+        past_sources: sources.filter((x) => readable(x.text)).slice(0, 3).map(({ score, ...s }) => s),
+        // Short excerpts only: the page shows where to read, not the book itself. AKU-EB students study from other
+        // books, so they are not shown Sindh Textbook Board page numbers (the passages still guide the answer).
+        textbook_sources:
+          board === "AKU-EB"
+            ? []
+            : textbook.map((t) => ({ subject: t.subject, grade: t.grade, page: t.page, unit: t.unit, excerpt: excerpt(t.text, message) })).filter((t) => readable(t.excerpt)),
       });
     } catch (e: any) {
       const msg = String(e?.message || "");
@@ -808,24 +772,6 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
       const isCorrect = q ? ans.selected_option.toUpperCase() === q.correct_option.toUpperCase() : true;
       if (isCorrect) {
         score += 1;
-      } else if (q) {
-        const alreadyInVault = liveMistakeVault.some((m) => m.question_id === q.question_id);
-        if (!alreadyInVault) {
-          liveMistakeVault.push({
-            id: `MSTK-${Date.now().toString().slice(-4)}`,
-            question_id: q.question_id,
-            subject: q.subject,
-            grade: q.grade,
-            chapter_name: q.chapter_name,
-            text_en: q.text_en,
-            user_answer: ans.selected_option,
-            correct_option: q.correct_option,
-            examiner_trap: q.trap_note || "Remember to review fundamental definitions and formula units.",
-            missed_at: new Date().toISOString(),
-            retry_available_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
-            hours_left: 48
-          });
-        }
       }
 
       return {
@@ -853,40 +799,13 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
       correct_answers: score,
       score_percentage: pct,
       results,
-      vault_saved_count: liveMistakeVault.length
+      vault_saved_count: 0
     });
   }
 
-  // 4b. Clear Mistake Vault Item
-  if (path === "student/vault/clear") {
-    const qid = body.question_id;
-    if (qid) {
-      liveMistakeVault = liveMistakeVault.filter((m) => m.question_id !== qid);
-    } else {
-      liveMistakeVault = [];
-    }
-    return NextResponse.json({ status: "success", remaining_count: liveMistakeVault.length });
-  }
-
-  // 4c. Add to Mistake Vault Directly
-  if (path === "student/vault") {
-    if (body.question_id) {
-      liveMistakeVault.push({
-        id: `MSTK-${Date.now().toString().slice(-4)}`,
-        question_id: body.question_id,
-        subject: body.subject || "Physics",
-        grade: body.grade || 10,
-        chapter_name: body.chapter_name || "General",
-        text_en: body.text_en || "Practice Question",
-        user_answer: body.user_answer || "A",
-        correct_option: body.correct_option || "B",
-        examiner_trap: body.examiner_trap || "Examiner Trap Alert",
-        missed_at: new Date().toISOString(),
-        retry_available_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
-        hours_left: 48
-      });
-    }
-    return NextResponse.json({ status: "success", vault_count: liveMistakeVault.length });
+  // 4b/4c. Mistake Vault writes: kept on the device now, so these are no-ops (one student can no longer touch another's list)
+  if (path === "student/vault/clear" || path === "student/vault") {
+    return NextResponse.json({ status: "success", remaining_count: 0, vault_count: 0 });
   }
 
   // 5. Escalate Doubt

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle, RotateCcw, Shuffle } from "lucide-react";
-import { GROUP_SUBJECTS, INTER_SUBJECTS, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
+import { GROUP_SUBJECTS, INTER_SUBJECTS, csOptionOf, interLabel, isRightOption, type CsOption, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
 
 const L = ["A", "B", "C", "D"] as const;
@@ -20,7 +20,7 @@ function shuffle<T>(a: T[]) {
 
 export default function InterPracticePage() {
   const { profile, ready } = useInterProfile();
-  const groupSubjects = GROUP_SUBJECTS[profile.group].length ? GROUP_SUBJECTS[profile.group] : [...INTER_SUBJECTS];
+  const groupSubjects = GROUP_SUBJECTS[profile.group];
   const [subject, setSubject] = useState<string>("");
   const [topic, setTopic] = useState<string>("");
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
@@ -28,6 +28,7 @@ export default function InterPracticePage() {
   const [round, setRound] = useState<InterRecord[]>([]);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [csOpt, setCsOpt] = useState<CsOption | "">("");
 
   useEffect(() => {
     getInterMeta().then(setMeta).catch(() => setMeta([]));
@@ -37,7 +38,13 @@ export default function InterPracticePage() {
   useEffect(() => {
     if (!ready) return;
     const wanted = new URLSearchParams(window.location.search).get("subject");
-    setSubject(wanted && (INTER_SUBJECTS as readonly string[]).includes(wanted) ? wanted : groupSubjects[0]);
+    setSubject(wanted && (INTER_SUBJECTS as readonly string[]).includes(wanted) ? wanted : groupSubjects[0] || "");
+    try {
+      const o = localStorage.getItem("boardbrain_cs_option");
+      if (o === "C" || o === "VB") setCsOpt(o);
+    } catch {
+      /* storage blocked */
+    }
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -51,7 +58,21 @@ export default function InterPracticePage() {
   }, [subject, profile.cls]);
 
   const topics = useMemo(() => meta.find((m) => m.subject === subject && m.cls === profile.cls)?.topics.filter((t) => t.mcqs > 0) || [], [meta, subject, profile.cls]);
-  const filtered = useMemo(() => (topic ? pool.filter((q) => q.tp === topic) : pool), [pool, topic]);
+  // Class XII Computer Science: a student sits either C or Visual Basic, so drill only the option they chose
+  const showCsOpt = subject === "Computer Science" && profile.cls === 12;
+  const optPool = useMemo(
+    () => (showCsOpt && csOpt ? pool.filter((q) => { const o = csOptionOf(q.g); return !o || o === csOpt; }) : pool),
+    [pool, showCsOpt, csOpt]
+  );
+  const filtered = useMemo(() => (topic ? optPool.filter((q) => q.tp === topic) : optPool), [optPool, topic]);
+  const chooseCs = (o: CsOption | "") => {
+    setCsOpt(o);
+    try {
+      localStorage.setItem("boardbrain_cs_option", o);
+    } catch {
+      /* storage blocked */
+    }
+  };
 
   const newRound = () => {
     setRound(shuffle(filtered).slice(0, ROUND));
@@ -60,7 +81,20 @@ export default function InterPracticePage() {
   useEffect(newRound, [filtered]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const answered = round.filter((q) => picked[q.id]).length;
-  const correct = round.filter((q) => picked[q.id] === q.a).length;
+  const correct = round.filter((q) => picked[q.id] && isRightOption(q, picked[q.id])).length;
+
+  if (ready && !groupSubjects.length) {
+    return (
+      <div className="space-y-5 max-w-3xl mx-auto">
+        <Link href="/inter" className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1">
+          <ArrowLeft className="w-3.5 h-3.5" /> Inter home
+        </Link>
+        <p className="text-sm text-slate-300 bg-[#10192D] border border-slate-800 rounded-2xl p-6 text-center">
+          {profile.group} MCQs are being typed from the real BIEK papers and will appear here soon. Meanwhile, the AI Guru answers {profile.group} questions.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
@@ -90,13 +124,27 @@ export default function InterPracticePage() {
           className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
           aria-label="Chapter"
         >
-          <option value="">All chapters ({pool.length} MCQs)</option>
+          <option value="">All chapters ({optPool.length} MCQs)</option>
           {topics.map((t) => (
             <option key={t.name} value={t.name}>
               {t.name} ({t.mcqs})
             </option>
           ))}
         </select>
+        {showCsOpt && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className="text-slate-400">Your option:</span>
+            {([["", "Both"], ["C", "C language"], ["VB", "Visual Basic"]] as const).map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => chooseCs(k)}
+                className={`px-2.5 py-1 rounded-lg font-bold border ${csOpt === k ? "bg-brand-amber text-slate-950 border-amber-300" : "text-slate-300 border-slate-700"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {loading && <p className="text-center text-xs text-slate-400">Loading BIEK questions…</p>}
@@ -120,7 +168,7 @@ export default function InterPracticePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(q.o || []).map((opt, k) => {
                 const letter = L[k];
-                const isRight = letter === q.a;
+                const isRight = isRightOption(q, letter);
                 const state = !mine ? "" : isRight ? "border-emerald-500 bg-emerald-500/10" : mine === letter ? "border-rose-500 bg-rose-500/10" : "opacity-60";
                 return (
                   <button
@@ -136,10 +184,10 @@ export default function InterPracticePage() {
               })}
             </div>
             {mine && (
-              <div className={`text-xs flex items-start gap-1.5 ${mine === q.a ? "text-emerald-300" : "text-rose-300"}`}>
-                {mine === q.a ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
+              <div className={`text-xs flex items-start gap-1.5 ${isRightOption(q, mine) ? "text-emerald-300" : "text-rose-300"}`}>
+                {isRightOption(q, mine) ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
                 <span>
-                  {mine === q.a ? "Correct!" : `Correct answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}`}
+                  {isRightOption(q, mine) ? "Correct!" : `Correct answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}`}
                   {q.n ? <span className="block text-slate-400 mt-1">Note: {q.n}</span> : null}
                 </span>
               </div>
