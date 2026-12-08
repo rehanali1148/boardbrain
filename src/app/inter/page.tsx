@@ -133,6 +133,19 @@ export default function InterHomePage() {
         </Link>
       )}
 
+      {subjects.length > 0 && (
+        <Link
+          href="/inter/plan"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-sky-950/60 to-[#10192D] border border-sky-800/60 hover:border-sky-500"
+        >
+          <Flame className="w-8 h-8 text-sky-400 shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-white">Do-Raha study plan</p>
+            <p className="text-xs text-slate-300">Board exam + entry test (MDCAT, ECAT, NET, FAST, IBA) on one plan: today&apos;s chapters, ranked by BIEK frequency and your scores.</p>
+          </div>
+        </Link>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link href="/inter/practice" className="p-4 rounded-2xl bg-[#10192D] border border-slate-800 hover:border-brand-emerald space-y-1">
           <Target className="w-6 h-6 text-brand-emerald" />

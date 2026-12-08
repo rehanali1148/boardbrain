@@ -28,6 +28,7 @@ export default function DesktopSidebar() {
 
   const studentLinks = [
     { label: "Today's Command", href: "/student", icon: LayoutDashboard },
+    { label: "Board Exam War Room", href: "/student/war-room", icon: Flame },
     { label: "Awards & Badges", href: "/student/awards", icon: Medal },
     { label: "5-Min MCQ Blitz", href: "/student/practice", icon: Target },
     { label: "Step Numericals & OCR", href: "/student/numericals", icon: BookOpen },
@@ -52,6 +53,7 @@ export default function DesktopSidebar() {
   const interLinks = [
     { label: "Inter Home", href: "/inter", icon: LayoutDashboard },
     { label: "Daily 10 (streak)", href: "/inter/daily", icon: Target },
+    { label: "Do-Raha Study Plan", href: "/inter/plan", icon: Flame },
     { label: "BIEK MCQ Practice", href: "/inter/practice", icon: Target },
     { label: "BIEK Past Papers", href: "/inter/past-papers", icon: BookOpen },
     { label: "AI Guru (Inter)", href: "/inter/guru", icon: MessageSquareHeart },

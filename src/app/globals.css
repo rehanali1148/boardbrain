@@ -43,6 +43,13 @@ body {
   .no-print {
     display: none !important;
   }
+  /* War Room last-night sheet: black on white when printed */
+  .print-sheet,
+  .print-sheet * {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border-color: #CCCCCC !important;
+  }
   .print-only {
     display: block !important;
   }

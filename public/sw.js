@@ -1,6 +1,6 @@
 /* BoardBrain offline support.
  * - Pages: network first, the last copy when offline (so practice still opens on patchy data).
- * - Question data (GET /api/v1/inter/*, /api/v1/curriculum/*): network first, cached copy when offline.
+ * - Question data (GET /api/v1/inter/*, /api/v1/curriculum/*, /explain/*): network first, cached copy when offline.
  * - Built files (/_next/static): cache first; their names change on every deploy, so they never go stale.
  * Nothing private is cached: AI answers, teacher actions and every POST always go to the network.
  */
@@ -45,7 +45,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_next/static/") || /\.(png|jpg|ico|woff2?)$/.test(url.pathname)) {
     e.respondWith(cacheFirst(req));
-  } else if (url.pathname.startsWith("/api/v1/inter/") || url.pathname.startsWith("/api/v1/curriculum/")) {
+  } else if (url.pathname.startsWith("/api/v1/inter/") || url.pathname.startsWith("/api/v1/curriculum/") || url.pathname.startsWith("/explain/")) {
     e.respondWith(networkFirst(req, DATA));
   } else if (req.mode === "navigate") {
     e.respondWith(networkFirst(req, PAGES));

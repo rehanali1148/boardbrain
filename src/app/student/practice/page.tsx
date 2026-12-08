@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/authContext";
 import { getChapters, getQuestions, getAiPractice, getAiStatus } from "@/lib/api";
 import { recordAttempts, getVault, clearVaultItem, dueVaultIds } from "@/lib/learnerModel";
 import LearnCard, { whatsappShare } from "@/components/learn/LearnCard";
+import WhyLine from "@/components/learn/WhyLine";
 import { track } from "@vercel/analytics";
 import { chaptersFor, questionBank, findQuestion } from "@/lib/curriculumData";
 import { parseBoard, subjectsFor } from "@/lib/boards";
@@ -107,8 +108,12 @@ export default function PracticeBlitzPage() {
         const chData = await getChapters(boardKey, grade, selectedSubject);
         setChapters(chData);
         if (chData.length > 0) {
+          // The War Room opens this page as /student/practice?subject=Physics&chapter=Kinematics
+          const wantedCh = new URLSearchParams(window.location.search).get("chapter");
           const exists = chData.some((c) => c.chapter_name === selectedChapter);
-          if (!exists) {
+          if (wantedCh && chData.some((c) => c.chapter_name === wantedCh)) {
+            setSelectedChapter(wantedCh);
+          } else if (!exists) {
             setSelectedChapter(chData[0].chapter_name);
           }
         }
@@ -541,6 +546,7 @@ export default function PracticeBlitzPage() {
                     <p className="text-[11px] leading-relaxed">
                       {resultItem.examiner_feedback || resultItem.examiner_trap || q.solution_rubric}
                     </p>
+                    {!q.is_ai && <WhyLine id={q.question_id} />}
                     {q.formula_used && (
                       <div className="font-mono text-[10px] text-slate-400 pt-1">
                         <b>Formula:</b> {q.formula_used}

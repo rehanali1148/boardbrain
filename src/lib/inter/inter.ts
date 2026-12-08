@@ -54,6 +54,7 @@ export interface InterRecord {
   a?: "A" | "B" | "C" | "D"; // worked-out answer (absent when it could not be settled)
   m?: number; // marks
   n?: string; // note: misprint, scan mark was wrong, teacher should confirm...
+  w?: string; // AI-written explanation of the answer (MCQs), pending teacher check
 }
 
 export interface InterMetaSubject {

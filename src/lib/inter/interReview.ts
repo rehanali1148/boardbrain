@@ -18,16 +18,18 @@ interface Store {
   cards: Card[];
   days: string[];
   daily?: { date: string; score: number; total: number };
+  /** Per chapter: [right, answered], key "cls|subject|topic". Feeds the Do-Raha planner. */
+  stats?: Record<string, [number, number]>;
 }
 
 function load(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (s && Array.isArray(s.cards)) return { cards: s.cards, days: s.days || [], daily: s.daily };
+    if (s && Array.isArray(s.cards)) return { cards: s.cards, days: s.days || [], daily: s.daily, stats: s.stats || {} };
   } catch {
     /* storage blocked */
   }
-  return { cards: [], days: [] };
+  return { cards: [], days: [], stats: {} };
 }
 function save(s: Store) {
   try {
@@ -59,7 +61,18 @@ export function recordInterAnswer(q: InterRecord, correct: boolean) {
     }
   }
   if (!s.days.includes(today())) s.days.push(today());
+  const k = `${q.c}|${q.s}|${q.tp}`;
+  const st = (s.stats ||= {})[k] || [0, 0];
+  s.stats[k] = [st[0] + (correct ? 1 : 0), st[1] + 1];
   save(s);
+}
+
+/** This device's accuracy per chapter: { topic: [right, answered] } for one class and subject. */
+export function topicStats(cls: number, subject: string): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  const pre = `${cls}|${subject}|`;
+  for (const [k, v] of Object.entries(load().stats || {})) if (k.startsWith(pre)) out[k.slice(pre.length)] = v;
+  return out;
 }
 
 export function dueInterCards(): InterRecord[] {

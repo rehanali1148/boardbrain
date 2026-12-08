@@ -3,11 +3,14 @@
  * Imported by the API route; never import this from a page.
  */
 import bank from "./interBank.json";
+import explanations from "./interExpl.json";
 import type { InterClass, InterMetaSubject, InterRecord } from "./inter";
 import { tokens } from "../pastRetrieval";
 import { buildBm25, searchBm25, type Bm25Index } from "../bm25";
 
 const ALL = bank as unknown as InterRecord[];
+/** AI-written "why this answer" lines for MCQs, keyed by question id (shown labelled as AI-written). */
+const WHY = explanations as Record<string, string>;
 
 export function interMeta(): InterMetaSubject[] {
   const by = new Map<string, InterMetaSubject>();
@@ -52,7 +55,7 @@ export function interQuestions(f: { cls?: number; subject?: string; topic?: stri
       (!f.type || q.t === f.type)
   );
   if (f.limit) r = r.slice(0, f.limit);
-  return r.map((q) => (q.n ? { ...q, n: studentNote(q.n) } : q));
+  return r.map((q) => ({ ...q, ...(q.n ? { n: studentNote(q.n) } : {}), ...(WHY[q.id] ? { w: WHY[q.id] } : {}) }));
 }
 
 export interface InterSource {

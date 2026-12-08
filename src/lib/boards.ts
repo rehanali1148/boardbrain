@@ -102,3 +102,7 @@ export const akuebPaper1Mcqs = (subject: string) => (canonSubject(subject) === "
 export function akuebTopics(subject: string, grade: number): AkuebTopic[] {
   return AKUEB_TOPICS[`${canonSubject(subject)}_${grade}`] || [];
 }
+
+/** Expected start of the BSEK / AKU-EB Matric annual exams. Update when the board publishes the date sheet. */
+export const MATRIC_EXAM_START = new Date("2027-04-01T00:00:00+05:00");
+export const daysUntil = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 86400000));

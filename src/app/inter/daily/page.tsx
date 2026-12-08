@@ -134,6 +134,13 @@ export default function InterDailyPage() {
                 <span>
                   {right ? "Correct!" : `Correct answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}. It will come back tomorrow.`}
                   {q.n ? <span className="block text-slate-400 mt-1">Note: {q.n}</span> : null}
+                  {q.w ? (
+                    <span className="block text-slate-200 mt-1">
+                      <b className="text-sky-300">Why: </b>
+                      {q.w}
+                      <span className="block text-[10px] text-slate-500">AI-written explanation, being checked by teachers.</span>
+                    </span>
+                  ) : null}
                   {!right && (
                     <Link
                       href={`/inter/guru?subject=${encodeURIComponent(q.s)}&q=${encodeURIComponent(`Explain simply why the answer to this BIEK MCQ is (${q.a}) ${q.o?.[L.indexOf(q.a as any)] || ""}: ${q.x}`.slice(0, 450))}`}

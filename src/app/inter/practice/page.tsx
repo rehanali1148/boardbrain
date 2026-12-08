@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle, RotateCcw, Shuffle } from "lucide-react";
 import { GROUP_SUBJECTS, INTER_SUBJECTS, csOptionOf, interLabel, isRightOption, type CsOption, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
@@ -33,6 +33,7 @@ export default function InterPracticePage() {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [csOpt, setCsOpt] = useState<CsOption | "">("");
+  const urlTopicUsed = useRef(false);
 
   useEffect(() => {
     getInterMeta().then(setMeta).catch(() => setMeta([]));
@@ -55,7 +56,13 @@ export default function InterPracticePage() {
     if (!subject) return;
     setLoading(true);
     getInterQuestions({ cls: profile.cls, subject, type: "mcq", limit: 1000 })
-      .then((qs) => setPool(mergeInterRepeats(qs.filter((q) => q.a && q.o))))
+      .then((qs) => {
+        setPool(mergeInterRepeats(qs.filter((q) => q.a && q.o)));
+        // The Do-Raha planner opens this page as ?subject=Physics&topic=Kinematics (used once, on the first load)
+        const url = new URLSearchParams(window.location.search);
+        if (!urlTopicUsed.current && url.get("subject") === subject && url.get("topic")) setTopic(url.get("topic")!);
+        urlTopicUsed.current = true;
+      })
       .catch(() => setPool([]))
       .finally(() => setLoading(false));
     setTopic("");
@@ -221,6 +228,13 @@ export default function InterPracticePage() {
                 <span>
                   {isRightOption(q, mine) ? "Correct!" : `Correct answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}`}
                   {q.n ? <span className="block text-slate-400 mt-1">Note: {q.n}</span> : null}
+                  {q.w ? (
+                    <span className="block text-slate-200 mt-1">
+                      <b className="text-sky-300">Why: </b>
+                      {q.w}
+                      <span className="block text-[10px] text-slate-500">AI-written explanation, being checked by teachers.</span>
+                    </span>
+                  ) : null}
                   {!isRightOption(q, mine) && (
                     <Link
                       href={`/inter/guru?subject=${encodeURIComponent(q.s)}&q=${encodeURIComponent(`Explain simply why the answer to this BIEK MCQ is (${q.a}) ${q.o?.[L.indexOf(q.a as any)] || ""}: ${q.x}`.slice(0, 450))}`}

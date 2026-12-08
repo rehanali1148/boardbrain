@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/authContext";
 import { getStudentGoldNotes, getStudentBadges } from "@/lib/api";
 import { getInsights, getVault } from "@/lib/learnerModel";
 import OrientationVideoModal from "@/components/common/OrientationVideoModal";
-import { parseBoard, subjectsFor } from "@/lib/boards";
+import { parseBoard, subjectsFor, MATRIC_EXAM_START, daysUntil } from "@/lib/boards";
 import {
   Flame,
   ShieldCheck,
@@ -38,9 +38,7 @@ export default function StudentHomePage() {
     }
   }, []);
 
-  // Expected start of the BSEK / AKU-EB Matric annual exams. Update when the board publishes the date sheet.
-  const EXPECTED_EXAM_START = new Date("2027-04-01T00:00:00+05:00");
-  const examDaysLeft = Math.max(0, Math.ceil((EXPECTED_EXAM_START.getTime() - Date.now()) / 86400000));
+  const examDaysLeft = daysUntil(MATRIC_EXAM_START);
 
   const [goldNotes, setGoldNotes] = useState<any[]>([]);
   useEffect(() => {
@@ -122,6 +120,17 @@ export default function StudentHomePage() {
           </div>
         </div>
       </div>
+
+      {/* Board Exam War Room */}
+      <Link
+        href="/student/war-room"
+        className="block rounded-2xl bg-gradient-to-r from-rose-950/60 to-[#10192D] border border-rose-800/50 p-4 hover:border-rose-500 transition-all"
+      >
+        <p className="text-sm font-bold text-white flex items-center gap-2">
+          <Target className="w-4 h-4 text-rose-400" /> Board Exam War Room ({examDaysLeft} days left)
+        </p>
+        <p className="text-xs text-slate-300 mt-1">Your 3 must-do chapters, a 20-minute mini-paper and a printable last-night sheet of repeated questions.</p>
+      </Link>
 
       {/* One tap per subject: opens MCQ practice on that subject */}
       <div className="bg-[#10192D] border border-slate-800 rounded-2xl p-4 space-y-3">
