@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle, RotateCcw, Shuffle } from "lucide-react";
 import { GROUP_SUBJECTS, INTER_SUBJECTS, csOptionOf, interLabel, isRightOption, type CsOption, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
+import { dueInterCards, mergeInterRepeats, oldSyllabusTopics, recordInterAnswer } from "@/lib/inter/interReview";
+import LearnCard from "@/components/learn/LearnCard";
 
 const L = ["A", "B", "C", "D"] as const;
 const ROUND = 10;
@@ -24,8 +26,10 @@ export default function InterPracticePage() {
   const [subject, setSubject] = useState<string>("");
   const [topic, setTopic] = useState<string>("");
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
-  const [pool, setPool] = useState<InterRecord[]>([]);
-  const [round, setRound] = useState<InterRecord[]>([]);
+  const [pool, setPool] = useState<(InterRecord & { years: number[] })[]>([]);
+  const [round, setRound] = useState<(InterRecord & { years: number[] })[]>([]);
+  const [hideOld, setHideOld] = useState(true);
+  const [due, setDue] = useState(0);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [csOpt, setCsOpt] = useState<CsOption | "">("");
@@ -51,18 +55,27 @@ export default function InterPracticePage() {
     if (!subject) return;
     setLoading(true);
     getInterQuestions({ cls: profile.cls, subject, type: "mcq", limit: 1000 })
-      .then((qs) => setPool(qs.filter((q) => q.a && q.o)))
+      .then((qs) => setPool(mergeInterRepeats(qs.filter((q) => q.a && q.o))))
       .catch(() => setPool([]))
       .finally(() => setLoading(false));
     setTopic("");
   }, [subject, profile.cls]);
 
-  const topics = useMemo(() => meta.find((m) => m.subject === subject && m.cls === profile.cls)?.topics.filter((t) => t.mcqs > 0) || [], [meta, subject, profile.cls]);
+  // Chapters BIEK stopped asking after the 2024 syllabus change are hidden unless the student wants them
+  const oldTopics = useMemo(() => oldSyllabusTopics(profile.cls, subject), [profile.cls, subject]);
+  const topics = useMemo(
+    () => meta.find((m) => m.subject === subject && m.cls === profile.cls)?.topics.filter((t) => t.mcqs > 0 && !(hideOld && oldTopics.includes(t.name))) || [],
+    [meta, subject, profile.cls, hideOld, oldTopics]
+  );
+  useEffect(() => setDue(dueInterCards().length), [round]);
   // Class XII Computer Science: a student sits either C or Visual Basic, so drill only the option they chose
   const showCsOpt = subject === "Computer Science" && profile.cls === 12;
   const optPool = useMemo(
-    () => (showCsOpt && csOpt ? pool.filter((q) => { const o = csOptionOf(q.g); return !o || o === csOpt; }) : pool),
-    [pool, showCsOpt, csOpt]
+    () =>
+      pool
+        .filter((q) => !(hideOld && oldTopics.includes(q.tp)))
+        .filter((q) => { const o = showCsOpt && csOpt ? csOptionOf(q.g) : null; return !o || o === csOpt; }),
+    [pool, showCsOpt, csOpt, hideOld, oldTopics]
   );
   const filtered = useMemo(() => (topic ? optPool.filter((q) => q.tp === topic) : optPool), [optPool, topic]);
   const chooseCs = (o: CsOption | "") => {
@@ -131,6 +144,14 @@ export default function InterPracticePage() {
             </option>
           ))}
         </select>
+        {oldTopics.length > 0 && (
+          <label className="flex items-start gap-2 text-xs text-slate-300">
+            <input type="checkbox" checked={hideOld} onChange={(e) => setHideOld(e.target.checked)} className="mt-0.5" />
+            <span>
+              New syllabus only: hide {oldTopics.join(", ")} (not asked by BIEK since the 2024 syllabus change{profile.cls === 12 ? "; now taught in Class XI" : ""}).
+            </span>
+          </label>
+        )}
         {showCsOpt && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-slate-400">Your option:</span>
@@ -147,6 +168,13 @@ export default function InterPracticePage() {
         )}
       </div>
 
+      {due > 0 && (
+        <Link href="/inter/daily" className="block p-3 rounded-xl bg-amber-500/10 border border-amber-500/50 text-xs text-amber-200 hover:bg-amber-500/20">
+          <b>{due} mistake{due === 1 ? "" : "s"} due for re-test today.</b> Do them in today&apos;s Daily 10 →
+        </Link>
+      )}
+      {topic && <LearnCard level="inter" subject={subject} chapter={topic} />}
+
       {loading && <p className="text-center text-xs text-slate-400">Loading BIEK questions…</p>}
       {!loading && !pool.length && subject && (
         <p className="text-center text-sm text-slate-400 bg-[#10192D] border border-slate-800 rounded-2xl p-6">
@@ -160,7 +188,8 @@ export default function InterPracticePage() {
           <div key={q.id} className="bg-[#10192D] border border-slate-800 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span>
-                {i + 1}. BIEK {q.y} • {q.tp}
+                {i + 1}. BIEK {q.years.length > 1 ? q.years.join(", ") : q.y} • {q.tp}
+                {q.years.length > 1 ? <b className="text-amber-300"> • came {q.years.length} times</b> : null}
               </span>
               <span>{q.g}</span>
             </div>
@@ -174,7 +203,10 @@ export default function InterPracticePage() {
                   <button
                     key={k}
                     disabled={!!mine}
-                    onClick={() => setPicked((p) => ({ ...p, [q.id]: letter }))}
+                    onClick={() => {
+                      setPicked((p) => ({ ...p, [q.id]: letter }));
+                      recordInterAnswer(q, isRightOption(q, letter));
+                    }}
                     className={`text-left px-3 py-2 rounded-xl border border-slate-700 text-sm text-slate-200 flex items-start gap-2 ${state} ${!mine ? "hover:border-sky-500" : ""}`}
                   >
                     <span className="font-bold text-sky-400">{letter}</span>
@@ -189,6 +221,14 @@ export default function InterPracticePage() {
                 <span>
                   {isRightOption(q, mine) ? "Correct!" : `Correct answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}`}
                   {q.n ? <span className="block text-slate-400 mt-1">Note: {q.n}</span> : null}
+                  {!isRightOption(q, mine) && (
+                    <Link
+                      href={`/inter/guru?subject=${encodeURIComponent(q.s)}&q=${encodeURIComponent(`Explain simply why the answer to this BIEK MCQ is (${q.a}) ${q.o?.[L.indexOf(q.a as any)] || ""}: ${q.x}`.slice(0, 450))}`}
+                      className="block font-bold text-sky-300 hover:text-white mt-1"
+                    >
+                      Still confused? Ask the AI Guru why →
+                    </Link>
+                  )}
                 </span>
               </div>
             )}

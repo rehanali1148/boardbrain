@@ -39,7 +39,13 @@ export interface VaultItem {
   missed_at: string;
   retry_at: number;
   hours_left: number;
+  /** Spaced-repetition box: 0 = retry after 1 day, 1 = 3 days, 2 = 7 days, 3 = 21 days; right at box 3 = learnt. */
+  box?: number;
 }
+
+/** Days until the next re-test for each box (the Leitner / Anki idea: each right answer waits longer). */
+export const REVIEW_DAYS = [1, 3, 7, 21];
+const DAY = 24 * 3600 * 1000;
 
 interface Store {
   v: 1;
@@ -101,6 +107,7 @@ export function recordAttempts(list: Omit<AttemptRecord, "at">[]) {
     if (!a.isCorrect && a.chosen !== "NONE") {
       s.vault = s.vault.filter((v) => v.question_id !== a.qid);
       s.vault.push({
+        box: 0,
         id: `${a.qid}-${now}`,
         question_id: a.qid,
         subject: a.subject,
@@ -110,13 +117,21 @@ export function recordAttempts(list: Omit<AttemptRecord, "at">[]) {
         correct_option: a.correct,
         examiner_trap: a.trap || "Review this concept in your textbook, then try again.",
         missed_at: new Date(now).toISOString(),
-        retry_at: now + 48 * 3600 * 1000,
-        hours_left: 48,
+        retry_at: now + REVIEW_DAYS[0] * DAY,
+        hours_left: 24,
       });
     }
     if (a.isCorrect) {
-      // Answering a vault question correctly clears it
-      s.vault = s.vault.filter((v) => !(v.question_id === a.qid && Date.now() >= v.retry_at));
+      // Right on a due re-test: wait longer next time (1 -> 3 -> 7 -> 21 days); right after 21 days = learnt
+      const v = s.vault.find((x) => x.question_id === a.qid && now >= x.retry_at);
+      if (v) {
+        const next = (v.box ?? 0) + 1;
+        if (next >= REVIEW_DAYS.length) s.vault = s.vault.filter((x) => x !== v);
+        else {
+          v.box = next;
+          v.retry_at = now + REVIEW_DAYS[next] * DAY;
+        }
+      }
     }
   });
   markActive(s);
@@ -129,6 +144,15 @@ export function getVault(): VaultItem[] {
   return s.vault
     .map((v) => ({ ...v, hours_left: Math.max(0, Math.ceil((v.retry_at - now) / 3600000)) }))
     .reverse();
+}
+
+/** Question ids whose re-test is due now (oldest first). */
+export function dueVaultIds(): string[] {
+  const now = Date.now();
+  return load()
+    .vault.filter((v) => now >= v.retry_at)
+    .sort((a, b) => a.retry_at - b.retry_at)
+    .map((v) => v.question_id);
 }
 
 export function clearVaultItem(qid: string) {

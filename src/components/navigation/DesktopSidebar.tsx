@@ -50,6 +50,7 @@ export default function DesktopSidebar() {
   // Inter (BIEK Class XI-XII) has its own section of the app
   const interLinks = [
     { label: "Inter Home", href: "/inter", icon: LayoutDashboard },
+    { label: "Daily 10 (streak)", href: "/inter/daily", icon: Target },
     { label: "BIEK MCQ Practice", href: "/inter/practice", icon: Target },
     { label: "BIEK Past Papers", href: "/inter/past-papers", icon: BookOpen },
     { label: "AI Guru (Inter)", href: "/inter/guru", icon: MessageSquareHeart },

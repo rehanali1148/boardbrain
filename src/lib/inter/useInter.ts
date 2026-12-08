@@ -63,12 +63,13 @@ export async function getInterMeta(): Promise<InterMetaSubject[]> {
   return fetchWithAuth("/inter/meta");
 }
 
-export async function getInterQuestions(f: { cls: number; subject: string; topic?: string; year?: number; type?: string; limit?: number }): Promise<InterRecord[]> {
+export async function getInterQuestions(f: { cls: number; subject: string; topic?: string; year?: number; type?: string; limit?: number; sample?: number }): Promise<InterRecord[]> {
   const q = new URLSearchParams({ class: String(f.cls), subject: f.subject });
   if (f.topic) q.set("topic", f.topic);
   if (f.year) q.set("year", String(f.year));
   if (f.type) q.set("type", f.type);
   if (f.limit) q.set("limit", String(f.limit));
+  if (f.sample) q.set("sample", String(f.sample));
   return fetchWithAuth(`/inter/questions?${q.toString()}`);
 }
 

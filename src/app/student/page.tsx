@@ -287,7 +287,7 @@ export default function StudentHomePage() {
                 5-Min Section A Blitz
               </h4>
               <p className="text-xs text-slate-400">
-                5 rapid-fire board MCQs with instant examiner trap notes. Missed questions go to 48h Mistake Vault.
+                5 rapid-fire board MCQs with instant examiner trap notes. Missed questions come back after 1, 3, 7 and 21 days.
               </p>
             </div>
             <div className="mt-4 flex items-center justify-between text-xs font-bold text-brand-emerald">
@@ -354,7 +354,7 @@ export default function StudentHomePage() {
                 Mistake Vault ({vaultCount} to re-try)
               </h4>
               <p className="text-xs text-slate-300">
-                You missed a question on <span className="font-semibold text-white">{vaultFirst}</span>. Re-try it after 48 hours to lock it in.
+                You missed a question on <span className="font-semibold text-white">{vaultFirst}</span>. Re-test it when it is due to lock it in.
               </p>
             </div>
           </div>

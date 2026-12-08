@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { GraduationCap, Target, FileText, MessageSquareHeart, BookOpen, Info } from "lucide-react";
+import { GraduationCap, Target, FileText, MessageSquareHeart, BookOpen, Info, Flame } from "lucide-react";
+import { dueInterCards, interStreak, todaysDaily } from "@/lib/inter/interReview";
 import { GROUP_SUBJECTS, INTER_GROUPS, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
 import { getInterMeta, useInterProfile, setLevel } from "@/lib/inter/useInter";
 import { getMe, firstName } from "@/lib/me";
@@ -11,11 +12,13 @@ export default function InterHomePage() {
   const { profile, update, ready } = useInterProfile();
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
   const [hello, setHello] = useState("");
+  const [daily, setDaily] = useState<{ streak: number; due: number; done: boolean }>({ streak: 0, due: 0, done: false });
 
   useEffect(() => {
     setLevel("inter");
     setHello(firstName(getMe()?.name));
     getInterMeta().then(setMeta).catch(() => setMeta([]));
+    setDaily({ streak: interStreak(), due: dueInterCards().length, done: !!todaysDaily() });
   }, []);
 
   const subjects = GROUP_SUBJECTS[profile.group];
@@ -112,6 +115,22 @@ export default function InterHomePage() {
             })}
           </div>
         </div>
+      )}
+
+      {subjects.length > 0 && (
+        <Link
+          href="/inter/daily"
+          className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-amber-950/60 to-[#10192D] border border-amber-700/60 hover:border-brand-amber"
+        >
+          <Flame className="w-8 h-8 text-brand-amber shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-bold text-white">{daily.done ? "Daily 10 done today ✓" : "Today's Daily 10"}</p>
+            <p className="text-xs text-slate-300">
+              {daily.streak} day streak
+              {daily.due ? ` • ${daily.due} mistake${daily.due === 1 ? "" : "s"} due for re-test` : ""} • 10 real BIEK MCQs, about 10 minutes
+            </p>
+          </div>
+        </Link>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -290,6 +290,16 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   if (path === "inter/questions") {
     const n = (k: string) => Number(url.searchParams.get(k)) || undefined;
     const str = (k: string) => url.searchParams.get(k) || undefined;
+    const sample = Math.min(n("sample") || 0, 30);
+    if (sample) {
+      // A random handful of answered MCQs (the Daily 10), so the phone does not download a whole subject
+      const all = interQuestions({ cls: n("class"), subject: str("subject"), type: "mcq" }).filter((q) => q.a && q.o);
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [all[i], all[j]] = [all[j], all[i]];
+      }
+      return NextResponse.json(all.slice(0, sample));
+    }
     return NextResponse.json(
       interQuestions({ cls: n("class"), subject: str("subject"), topic: str("topic"), year: n("year"), type: str("type"), limit: Math.min(n("limit") || 400, 1000) })
     );

@@ -3,9 +3,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/authContext";
 import { getChapters, getQuestions, getAiPractice, getAiStatus } from "@/lib/api";
-import { recordAttempts, getVault, clearVaultItem } from "@/lib/learnerModel";
+import { recordAttempts, getVault, clearVaultItem, dueVaultIds } from "@/lib/learnerModel";
+import LearnCard, { whatsappShare } from "@/components/learn/LearnCard";
 import { track } from "@vercel/analytics";
-import { chaptersFor, questionBank } from "@/lib/curriculumData";
+import { chaptersFor, questionBank, findQuestion } from "@/lib/curriculumData";
 import { parseBoard, subjectsFor } from "@/lib/boards";
 import KaTeXRenderer from "@/components/math/KaTeXRenderer";
 import NastaliqText from "@/components/urdu/NastaliqText";
@@ -47,6 +48,28 @@ export default function PracticeBlitzPage() {
   const [vaultItems, setVaultItems] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [reviewMode, setReviewMode] = useState<boolean>(false);
+  const [reloadKey, setReloadKey] = useState<number>(0);
+  const [dueCount, setDueCount] = useState<number>(0);
+  useEffect(() => {
+    setDueCount(dueVaultIds().filter((id) => findQuestion(id)).length);
+  }, [vaultItems]);
+
+  /** Re-test the mistakes that are due today (spaced repetition: 1, 3, 7, then 21 days). */
+  const startReview = () => {
+    const qs = dueVaultIds()
+      .map((id) => findQuestion(id))
+      .filter(Boolean)
+      .slice(0, 10);
+    if (!qs.length) return;
+    setQuestions(qs as any[]);
+    setReviewMode(true);
+    setUserAnswers({});
+    setBlitzResult(null);
+    setTimeLeft(60 * qs.length);
+    setTimerActive(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // 5-Minute Timer State (300 seconds)
   const [timeLeft, setTimeLeft] = useState<number>(300);
@@ -113,7 +136,14 @@ export default function PracticeBlitzPage() {
         const grade = user?.class_grade || 10;
         const secKey = user?.board === "AKU-EB" ? "PAPER_I_MCQ" : "SECTION_A";
         const qData = await getQuestions(boardKey, grade, selectedSubject, secKey, selectedChapter);
-        setQuestions(qData.slice(0, 5));
+        // A fresh random 5 each time (it used to be the same first 5 for a chapter)
+        const mixed = [...qData];
+        for (let i = mixed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+        }
+        setQuestions(mixed.slice(0, 5));
+        setReviewMode(false);
       } catch (e) {
         console.warn("Questions fetch error:", e);
       } finally {
@@ -121,7 +151,7 @@ export default function PracticeBlitzPage() {
       }
     }
     loadQs();
-  }, [selectedChapter, selectedSubject, user]);
+  }, [selectedChapter, selectedSubject, user, reloadKey]);
 
   // Time each answer: how long the student thought before choosing (feeds the learner model)
   const lastEventAt = useRef<number>(Date.now());
@@ -342,7 +372,27 @@ export default function PracticeBlitzPage() {
           })}
         </select>
       </div>
-      {showingOtherChapters && (
+      {dueCount > 0 && !reviewMode && (
+        <button
+          onClick={startReview}
+          className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/50 text-left text-xs text-amber-200 hover:bg-amber-500/20 flex items-center gap-2"
+        >
+          <Flame className="w-4 h-4 text-brand-amber shrink-0" />
+          <span>
+            <b>{dueCount} mistake{dueCount === 1 ? "" : "s"} due for re-test today.</b> Get {dueCount === 1 ? "it" : "them"} right and {dueCount === 1 ? "it comes" : "they come"} back after 3, 7 and 21 days, until learnt. Tap to start.
+          </span>
+        </button>
+      )}
+      {reviewMode && (
+        <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/60 text-xs text-amber-200">
+          Mistake re-test: these are questions you got wrong before.{" "}
+          <button onClick={() => setReloadKey((k) => k + 1)} className="font-bold underline">
+            Back to chapter practice
+          </button>
+        </div>
+      )}
+      {!reviewMode && <LearnCard level="matric" subject={selectedSubject} chapter={selectedChapter} />}
+      {!reviewMode && showingOtherChapters && (
         <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/60 text-xs text-amber-200">
           No questions for &quot;{selectedChapter}&quot; yet, so these come from other {selectedSubject} chapters.
           <span className="block font-nastaliq mt-1" dir="rtl">اس باب کے سوالات ابھی موجود نہیں، اس لیے دوسرے ابواب کے سوالات دکھائے جا رہے ہیں۔</span>
@@ -391,6 +441,11 @@ export default function PracticeBlitzPage() {
                         ? `📜 Karachi Board ${q.board_year} paper`
                         : "BSEK syllabus"}
                     </span>
+                    {q.asked_years && q.asked_years.length > 1 && !q.akueb_model && (
+                      <span className="bg-amber-950/60 border border-amber-700/60 px-2 py-0.5 rounded text-[10px] font-bold text-amber-300">
+                        Came {q.asked_years.length} times: {q.asked_years.join(", ")}
+                      </span>
+                    )}
                     {q.cognitive_level && (
                       <span className="bg-slate-800 px-2 py-0.5 rounded text-[10px] font-semibold text-sky-400">
                         {q.cognitive_level}
@@ -491,6 +546,14 @@ export default function PracticeBlitzPage() {
                         <b>Formula:</b> {q.formula_used}
                       </div>
                     )}
+                    {!resultItem.is_correct && (
+                      <a
+                        href={`/student/ustad?q=${encodeURIComponent(`Explain simply why the answer to this MCQ is (${q.correct_option}) ${opts[q.correct_option] || ""}: ${q.text_en}`.slice(0, 450))}`}
+                        className="inline-block text-[11px] font-bold text-sky-300 hover:text-white pt-1"
+                      >
+                        Still confused? Ask the AI Guru why →
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
@@ -588,6 +651,14 @@ export default function PracticeBlitzPage() {
                 ({scorePct}%)
               </span>
             </div>
+            <a
+              href={whatsappShare(`I scored ${correctCount}/${totalCount} on ${selectedSubject} board MCQs on BoardBrain. Can you beat me?`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-[11px] font-bold text-emerald-300 hover:text-white"
+            >
+              Share on WhatsApp →
+            </a>
             <p className="text-xs text-slate-300">
               {scorePct >= 80
                 ? "🌟 Outstanding! A-1 Shield Readiness level achieved on this chapter."
@@ -630,7 +701,7 @@ export default function PracticeBlitzPage() {
             </h3>
           </div>
           <span className="text-[11px] text-slate-400">
-            Re-tests incorrect concepts after 48-hour consolidation cycle
+            Wrong answers come back after 1, 3, 7 and 21 days until learnt
           </span>
         </div>
 
@@ -654,7 +725,7 @@ export default function PracticeBlitzPage() {
                       {item.hours_left === 0 ? (
                         <span className="text-emerald-400 font-bold">⚡ Ready to Re-Test</span>
                       ) : (
-                        `⏳ Re-test in ${item.hours_left || 48}h`
+                        `⏳ Re-test in ${item.hours_left >= 48 ? `${Math.ceil(item.hours_left / 24)} days` : `${item.hours_left || 24}h`}`
                       )}
                     </span>
                   </div>

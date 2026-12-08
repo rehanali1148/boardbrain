@@ -20,6 +20,8 @@ export interface QuestionItem {
   solution_rubric: string;
   cognitive_level: "Knowledge" | "Understanding" | "Application";
   trap_note?: string;
+  /** Years this same question was asked (repeats are shown once, e.g. "came in 2021, 2024, 2025"). */
+  asked_years?: number[];
 }
 
 export interface ChapterItem {
@@ -1177,5 +1179,25 @@ export function questionsFor(board: Board, subject: string, grade: number, chapt
   }
   // No questions for this subject and class yet: return nothing so the page can say "coming soon",
   // never another class's or another subject's questions.
-  return matches;
+  return mergeRepeats(matches);
+}
+
+const yearOf = (id: string) => Number((id.match(/-(20\d\d)-/) || [])[1]) || 0;
+const sameText = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** The board often repeats a question word for word: keep it once, newest copy, with every year it came. */
+export function mergeRepeats(list: QuestionItem[]): QuestionItem[] {
+  const by = new Map<string, QuestionItem>();
+  for (const q of list) {
+    const k = sameText(q.text_en);
+    const y = yearOf(q.question_id);
+    const prev = by.get(k);
+    if (!prev) {
+      by.set(k, { ...q, asked_years: y ? [y] : [] });
+      continue;
+    }
+    const years = Array.from(new Set([...(prev.asked_years || []), ...(y ? [y] : [])])).sort((a, b) => a - b);
+    by.set(k, { ...(y > yearOf(prev.question_id) ? q : prev), asked_years: years });
+  }
+  return Array.from(by.values());
 }
