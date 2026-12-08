@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Send, Sparkles, FileText } from "lucide-react";
 import { GROUP_SUBJECTS, INTER_SUBJECTS, interLabel } from "@/lib/inter/inter";
 import { askInterGuru, useInterProfile } from "@/lib/inter/useInter";
+import { PhotoQuestionButton } from "@/components/learn/AiTools";
 
 interface Source {
   text: string;
@@ -153,6 +154,7 @@ export default function InterGuruPage() {
           placeholder="e.g. Derive the expression for the energy stored in a capacitor"
           className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100"
         />
+        <PhotoQuestionButton onText={(t) => setInput(t)} />
         <button type="submit" disabled={busy || !input.trim()} className="px-4 rounded-xl bg-brand-amber text-slate-950 font-bold disabled:opacity-50" aria-label="Ask">
           <Send className="w-4 h-4" />
         </button>

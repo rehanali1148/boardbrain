@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/lib/authContext";
 import { escalateDoubt, askGuru, getTextbookSources, type TextbookRef } from "@/lib/api";
+import { PhotoQuestionButton } from "@/components/learn/AiTools";
 import { learnerSummaryForAI, recordGuruQuestion } from "@/lib/learnerModel";
 import { solveNumerical } from "@/lib/guruSolver";
 import { matchBank } from "@/lib/guruBank";
@@ -484,6 +485,7 @@ export default function SocraticUstadPage() {
           className="flex-1 bg-transparent border-none text-xs text-slate-100 placeholder:text-slate-500 outline-none px-3 py-2"
         />
 
+        <PhotoQuestionButton onText={(t) => handleSend(t)} />
         <button
           onClick={() => handleSend()}
           disabled={!inputText.trim()}

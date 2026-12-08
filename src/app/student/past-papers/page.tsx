@@ -7,6 +7,7 @@ import { parseBoard } from "@/lib/boards";
 import { ScrollText, Eye, EyeOff, Calculator, Sparkles } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { solveNumerical } from "@/lib/guruSolver";
+import { MarkMyAnswer } from "@/components/learn/AiTools";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -236,6 +237,9 @@ export default function PastPapersPage() {
                             {solution.explanation}
                           </pre>
                         )}
+                        <div className="no-print mt-1 font-sans rounded-lg bg-[#10192D] px-2 py-1.5">
+                          <MarkMyAnswer question={q.text} marks={q.marks} level="matric" board={aku ? "AKU-EB" : "BSEK"} />
+                        </div>
                       </div>
                     );
                   })}

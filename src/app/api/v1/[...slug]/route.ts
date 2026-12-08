@@ -64,7 +64,7 @@ function providerOf(engine: string) {
 }
 
 /** Counts which AI platform answered (anonymous: no question text, no device id). */
-async function logAiUse(kind: "guru" | "practice", engine: string, error = "") {
+async function logAiUse(kind: "guru" | "practice" | "photo" | "mark", engine: string, error = "") {
   const provider = engine === "failed" ? "failed" : providerOf(engine);
   console.log(`[ai-usage] ${JSON.stringify({ kind, provider, model: engine, error: error.slice(0, 40) })}`);
   try {
@@ -590,6 +590,79 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       token_type: "bearer",
       user: profile,
     });
+  }
+
+  // 1b. Photo of a question -> the question as text (the Guru then answers it as usual, with its past-paper sources)
+  if (path === "student/read-photo") {
+    if (!aiEnabled()) return NextResponse.json({ detail: "AI_OFF" }, { status: 503 });
+    if (await limited("photo", req, 4, 60)) return NextResponse.json({ detail: "Too many photos. Please wait a minute." }, { status: 429 });
+    if (await dailyLimited("photo-day", req, 25, 400)) return DAILY_LIMIT("photo questions");
+    const m = String(body.image || "").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m || m[2].length > 2_000_000) return NextResponse.json({ detail: "Please send a clear photo (JPG or PNG, under 1.5 MB)." }, { status: 400 });
+    try {
+      const { data } = await aiJSON<{ question: string; readable: boolean }>({
+        system:
+          "You read photos of exam questions from Pakistani Class 9-12 textbooks, notebooks and board papers. Copy the question EXACTLY as written " +
+          "(include MCQ options as A) B) C) D) on new lines, numbers and units; write maths in plain text like x^2, sqrt(3)). If several questions are visible, " +
+          "copy only the one that is circled or most central. Do not answer it. If nothing readable, set readable to false.",
+        turns: [{ role: "user", text: "Copy the question in this photo." }],
+        image: { mime: m[1], data: m[2] },
+        schema: { type: "OBJECT", properties: { question: { type: "STRING" }, readable: { type: "BOOLEAN" } }, required: ["question", "readable"] },
+        temperature: 0,
+        maxTokens: 800,
+      });
+      await logAiUse("photo", "gemini");
+      if (!data.readable || !data.question.trim()) return NextResponse.json({ detail: "I could not read a question in that photo. Try a closer, brighter photo." }, { status: 422 });
+      return NextResponse.json({ question: data.question.trim().slice(0, 1500) });
+    } catch (e: any) {
+      const msg = String(e?.message || "");
+      return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
+    }
+  }
+
+  // 1c. Examiner mode: mark a student's written answer to a board short/long question
+  if (path === "student/mark-answer") {
+    if (!aiEnabled()) return NextResponse.json({ detail: "AI_OFF" }, { status: 503 });
+    if (await limited("mark", req, 4, 60)) return NextResponse.json({ detail: "Too many requests. Please wait a minute." }, { status: 429 });
+    if (await dailyLimited("mark-day", req, 30, 500)) return DAILY_LIMIT("answer marking");
+    const question = String(body.question || "").slice(0, 1500).trim();
+    const answer = String(body.answer || "").slice(0, 4000).trim();
+    const marks = Math.min(Math.max(Number(body.marks) || 5, 1), 20);
+    const level = body.level === "inter" ? "BIEK Inter (Class XI-XII)" : parseBoard(body.board) === "AKU-EB" ? "AKU-EB Matric" : "BSEK Matric (Class 9-10)";
+    if (!question || answer.length < 10) return NextResponse.json({ detail: "Write your answer first (at least a sentence)." }, { status: 400 });
+    try {
+      const { data, engine } = await aiJSON<any>({
+        system:
+          `You are a strict but kind ${level} board examiner in Karachi, marking against the Sindh Textbook Board syllabus. ` +
+          `Mark the student's answer out of ${marks} the way a board examiner would: credit correct definitions, key points, laws, labelled diagrams described, ` +
+          "and for numericals given data, formula, substitution and answer with SI unit. Do not give marks for length alone. Be honest: a wrong answer gets low marks. " +
+          "Reply in simple English (add Roman Urdu only in 'tip' if the student wrote Roman Urdu). Keep model_answer to what earns full marks, no more.",
+        turns: [{ role: "user", text: `QUESTION (${marks} marks):
+${question}
+
+STUDENT'S ANSWER:
+${answer}` }],
+        schema: {
+          type: "OBJECT",
+          properties: {
+            score: { type: "NUMBER", description: `Marks awarded, 0 to ${marks}, halves allowed` },
+            got_right: { type: "ARRAY", items: { type: "STRING" }, description: "Points the examiner would credit" },
+            missing: { type: "ARRAY", items: { type: "STRING" }, description: "Points or steps that lost marks" },
+            model_answer: { type: "STRING", description: "A full-marks board answer" },
+            tip: { type: "STRING", description: "One examiner tip for next time" },
+          },
+          required: ["score", "got_right", "missing", "model_answer", "tip"],
+        },
+        temperature: 0.2,
+        maxTokens: 1500,
+      });
+      await logAiUse("mark", engine);
+      const score = Math.min(Math.max(Math.round(Number(data.score) * 2) / 2 || 0, 0), marks);
+      return NextResponse.json({ ...data, score, out_of: marks });
+    } catch (e: any) {
+      const msg = String(e?.message || "");
+      return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
+    }
   }
 
   // 2. Exam Generator (shared with the offline fallback in lib/api.ts)

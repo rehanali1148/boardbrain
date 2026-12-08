@@ -104,6 +104,8 @@ interface AIOptions {
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** A photo for the last user turn (base64, no data: prefix). Only Gemini reads images, so the chain skips the others. */
+  image?: { mime: string; data: string };
 }
 
 async function withTimeout<T>(ms: number, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -124,7 +126,13 @@ async function callGemini<T>(model: string, o: AIOptions): Promise<T> {
       signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: o.system }] },
-        contents: o.turns.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+        contents: o.turns.map((t, i) => ({
+          role: t.role,
+          parts: [
+            ...(o.image && i === o.turns.length - 1 ? [{ inline_data: { mime_type: o.image.mime, data: o.image.data } }] : []),
+            { text: t.text },
+          ],
+        })),
         generationConfig: {
           temperature: o.temperature ?? 0.4,
           maxOutputTokens: o.maxTokens ?? 2048,
@@ -219,7 +227,8 @@ export async function aiJSON<T>(o: AIOptions): Promise<{ data: T; engine: string
     return null;
   };
 
-  const g = await tryOpenAI(groq);
+  // Photos: only Gemini can see them
+  const g = o.image ? null : await tryOpenAI(groq);
   if (g) return g;
 
   if (geminiKey()) {
@@ -235,6 +244,7 @@ export async function aiJSON<T>(o: AIOptions): Promise<{ data: T; engine: string
     }
   }
 
+  if (o.image) throw lastErr;
   const r = await tryOpenAI(openrouter);
   if (r) return r;
 

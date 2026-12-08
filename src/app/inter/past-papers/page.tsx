@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Eye, MessageSquareHeart } from "lucide-react";
 import { GROUP_SUBJECTS, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
+import { MarkMyAnswer } from "@/components/learn/AiTools";
 
 const L = ["A", "B", "C", "D"] as const;
 const SECTION = { A: "Section A: Multiple Choice Questions", B: "Section B: Short-Answer Questions", C: "Section C: Detailed-Answer Questions" } as Record<string, string>;
@@ -138,6 +139,7 @@ export default function InterPastPapersPage() {
                       <MessageSquareHeart className="w-3.5 h-3.5" /> Ask the AI Guru
                     </Link>
                   </div>
+                  {q.t !== "mcq" && <MarkMyAnswer question={q.x} marks={q.m} level="inter" />}
                   {shown[q.id] && (
                     <p className="text-xs text-emerald-300">
                       {q.a ? `Answer: ${q.a}) ${q.o?.[L.indexOf(q.a as any)]}` : "Answer not confirmed yet."}
