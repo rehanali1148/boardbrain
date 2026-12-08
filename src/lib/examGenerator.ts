@@ -11,7 +11,7 @@ import { papersFor } from "./pastPapers";
  *  - a question is never repeated inside one paper;
  *  - when the bank is too small for the chosen format, the paper is shorter and `bank_notice` says so
  *    (total_marks is always the real sum of the questions printed);
- *  - Section B/C items are standard syllabus questions, labelled as such, never as past-paper questions.
+ *  - Section B/C items are written syllabus questions or real BSEK Section B/C questions; the marking key says which.
  */
 
 export type TheoryItem = {
@@ -281,13 +281,48 @@ function shuffle<T>(arr: T[], rnd: () => number): T[] {
   return a;
 }
 
-/** Chapters first (those the teacher ticked), then the rest of the same class+subject; never repeats. */
+/** Deal questions out chapter by chapter (one from each in turn), so a paper covers the syllabus instead of piling on one chapter. */
+function spread<T>(items: T[], chapterOf: (x: T) => string, rnd: () => number): T[] {
+  const by = new Map<string, T[]>();
+  shuffle(items, rnd).forEach((x) => {
+    const k = chapterOf(x).toLowerCase();
+    by.set(k, [...(by.get(k) || []), x]);
+  });
+  const groups = shuffle(Array.from(by.values()), rnd);
+  const out: T[] = [];
+  for (let i = 0; out.length < items.length; i++) groups.forEach((g) => g[i] !== undefined && out.push(g[i]));
+  return out;
+}
+
+/** Chapters first (those the teacher ticked), then the rest of the same class+subject; spread across chapters; never repeats. */
 function pickPreferring<T>(items: T[], chapterOf: (x: T) => string, chapters: string[], n: number, rnd: () => number): T[] {
   const sel = chapters.map((c) => c.toLowerCase());
   const inSel = (x: T) => sel.length === 0 || sel.some((c) => chapterOf(x).toLowerCase() === c);
-  const first = shuffle(items.filter(inSel), rnd);
-  const rest = sel.length ? shuffle(items.filter((x) => !inSel(x)), rnd) : [];
+  const first = spread(items.filter(inSel), chapterOf, rnd);
+  const rest = sel.length ? spread(items.filter((x) => !inSel(x)), chapterOf, rnd) : [];
   return [...first, ...rest].slice(0, n);
+}
+
+/** Real BSEK Section B/C questions from the typed annual papers, as extra theory items for the generator. */
+function pastTheory(subject: string, grade: number): TheoryItem[] {
+  const seen = new Set<string>();
+  return papersFor("BSEK")
+    .filter((q) => q.section !== "A" && q.subject.toLowerCase() === subject.toLowerCase() && q.topicGrade === grade && q.text.length > 25)
+    .filter((q) => {
+      const k = q.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 90);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .map((q) => ({
+      grade,
+      subject,
+      chapter: q.chapter,
+      kind: q.section === "B" ? ("short" as const) : ("long" as const),
+      en: q.text,
+      ur: "",
+      key: `Real BSEK ${q.year} board question (${q.section === "B" ? "short" : "long"}). Mark against the Sindh textbook treatment of "${q.chapter}": award marks for each correct definition, key point, labelled diagram and, in numericals, given data, formula, substitution and answer with SI unit.`,
+    }));
 }
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -319,7 +354,8 @@ export function generateExamPaper(req: ExamRequest) {
 
   const sameClassSubject = (s: string, g: number) => s.toLowerCase() === subject.toLowerCase() && g === grade;
   const mcqPool = FALLBACK_QUESTIONS.filter((q) => sameClassSubject(q.subject, q.grade));
-  const theoryPool = THEORY_BANK.filter((t) => sameClassSubject(t.subject, t.grade));
+  // Written syllabus questions (with full keys) plus the real BSEK Section B/C questions, so papers differ
+  const theoryPool = [...THEORY_BANK.filter((t) => sameClassSubject(t.subject, t.grade)), ...pastTheory(subject, grade)];
 
   const mcqs: QuestionItem[] = pickPreferring(mcqPool, (q) => q.chapter_name, chapters, want.mcq, rnd);
   const shorts = pickPreferring(theoryPool.filter((t) => t.kind === "short"), (t) => t.chapter, chapters, want.short, rnd);

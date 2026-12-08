@@ -75,6 +75,12 @@ export default function Welcome() {
       } catch {
         /* storage blocked */
       }
+      if (m.type === "teacher") {
+        // Inter teachers get the teacher tools, starting with the BIEK paper generator
+        await switchRole("teacher");
+        router.push("/teacher/inter-paper");
+        return;
+      }
       router.push("/inter");
       return;
     }
@@ -287,7 +293,7 @@ export default function Welcome() {
         </div>
       )}
       {type === "teacher" && teachLevel === "inter" && (
-        <p className="text-[11px] text-slate-400">You will get the full Inter material: BIEK past papers, MCQ practice and the AI Guru. Teacher tools for Inter are coming.</p>
+        <p className="text-[11px] text-slate-400">You will get the BIEK paper generator (real past-paper questions, Row A/B, answer key, print with your college name), plus BIEK past papers, MCQ practice and the AI Guru.</p>
       )}
 
       {err && <p className="text-xs text-rose-300 font-semibold bg-rose-950/40 border border-rose-500/30 rounded-lg p-2 text-center">{err}</p>}

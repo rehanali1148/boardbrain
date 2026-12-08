@@ -6,6 +6,7 @@ import DesktopSidebar from "@/components/navigation/DesktopSidebar";
 import MobileDock from "@/components/navigation/MobileDock";
 import RoleGuard from "@/components/navigation/RoleGuard";
 import { Analytics } from "@vercel/analytics/next";
+import RegisterSW from "@/components/pwa/RegisterSW";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://boardbrain.schoolos.com.pk"),
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
     locale: "en_PK",
     type: "website",
   },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/favicon.ico",
     shortcut: "/boardbrain-icon.png",
@@ -31,6 +33,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: "#0B1120",
 };
 
 export default function RootLayout({
@@ -54,6 +57,7 @@ export default function RootLayout({
           </div>
         </AuthProvider>
         <Analytics />
+        <RegisterSW />
 
       </body>
     </html>

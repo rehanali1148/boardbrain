@@ -42,6 +42,7 @@ export default function DesktopSidebar() {
     { label: "Class Overview", href: "/teacher", icon: LayoutDashboard },
     { label: "Class Badge Wall", href: "/teacher/badges", icon: Medal },
     { label: "60s Exam Generator", href: "/teacher/generator", icon: FileText },
+    { label: "Inter (BIEK) Paper Generator", href: "/teacher/inter-paper", icon: FileText },
     { label: "Doubt Escalations", href: "/teacher/doubts", icon: MessageSquareHeart },
     { label: "Class Weakness Heatmap", href: "/teacher/heatmap", icon: BarChart3 },
     { label: "Teacher Gold Notes", href: "/teacher/gold-notes", icon: Award },

@@ -98,6 +98,13 @@ export default function TeacherHomePage() {
               <FileText className="w-4 h-4" />
               <span>Exam Paper Generator</span>
             </Link>
+            <Link
+              href="/teacher/inter-paper"
+              className="px-5 py-2.5 rounded-xl border border-sky-500/60 text-sky-200 font-bold text-xs md:text-sm hover:bg-sky-500/10 transition-all flex items-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              <span>Inter (BIEK) Paper</span>
+            </Link>
           </div>
         </div>
       </div>

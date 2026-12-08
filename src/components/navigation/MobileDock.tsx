@@ -23,7 +23,7 @@ export default function MobileDock() {
     { label: "Dashboard", href: "/teacher", icon: LayoutDashboard },
     { label: "Exam Gen", href: "/teacher/generator", icon: FileText },
     { label: "Doubts", href: "/teacher/doubts", icon: MessageSquareHeart },
-    { label: "Heatmap", href: "/teacher/heatmap", icon: BarChart3 },
+    { label: "Inter Paper", href: "/teacher/inter-paper", icon: FileText },
   ];
 
   const interTabs = [
