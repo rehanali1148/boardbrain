@@ -155,7 +155,7 @@ export default function PastPapersPage() {
                     {q.options![0] === "Option A" ? (
                       <p className="font-semibold">({q.qno})</p>
                     ) : (
-                      <p className="font-semibold">({q.qno}) {q.text}</p>
+                      <p dir="auto" className="bb-auto font-semibold">({q.qno}) {q.text}</p>
                     )}
                     {q.figure && (
                       // The original question from the official paper, for its diagram
@@ -171,7 +171,7 @@ export default function PastPapersPage() {
                         const cls = reveal && isAns ? "bg-emerald-100 border-emerald-600" : mine === letter ? "bg-rose-100 border-rose-500" : "border-gray-300";
                         return (
                           <button key={letter} onClick={() => setPicked((p) => ({ ...p, [q.id]: letter }))}
-                            className={`text-left px-2 py-1 rounded border ${cls}`}>
+                            dir="auto" className={`bb-auto text-left px-2 py-1 rounded border ${cls}`}>
                             <b>({letter})</b> {o}
                           </button>
                         );
@@ -211,7 +211,7 @@ export default function PastPapersPage() {
                           <img src={q.figure} alt={`Question ${q.qno} from the official paper: ${q.text.slice(0, 120)}`} loading="lazy"
                             className="max-w-full border border-gray-300 rounded" />
                         ) : (
-                          <p>
+                          <p dir="auto" className="bb-auto">
                             <b>Q{q.qno}.</b> {q.text} {q.marks ? <span className="font-sans text-xs font-bold">[{q.marks}]</span> : null}
                           </p>
                         )}

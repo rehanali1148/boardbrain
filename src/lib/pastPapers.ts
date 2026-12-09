@@ -14,6 +14,7 @@
 import type { Board } from "./boards";
 import { AKUEB_QUESTIONS } from "./akuebPapers";
 import { AKUEB_PAPER2 } from "./akuebPaper2";
+import MATRIC_EXTRA from "./matricExtra.json";
 
 const AKUEB_ALL = [...AKUEB_QUESTIONS, ...AKUEB_PAPER2];
 
@@ -1236,6 +1237,14 @@ MB("C", "16", INHER, "Describe the theory of natural selection (Darwinism).");
 MB("C", "17", ENVB, "Describe the ecological pyramid and its types.");
 MB("C", "18", BIOTEC, "Define biotechnology. Describe the scope and importance of biotechnology.");
 MB("C", "19", ENVB, "Describe the nitrogen cycle as a biogeochemical cycle.");
+
+// BSEK non-science papers (English, Mathematics, Urdu, Islamiat, Pakistan Studies), typed from the scans by
+// scripts/matric/build_matric_bank.py. MCQ answers were worked out, not copied from the scans' ticks.
+type ExtraRec = { g: number; s: string; y: number; c: PaperSection; n: string; t: string; q: string; o?: string[]; a?: "A" | "B" | "C" | "D"; m?: number };
+(MATRIC_EXTRA as ExtraRec[]).forEach((r) => {
+  qs.push({ id: `BSEK-${r.g}-${r.s.slice(0, 3).toUpperCase()}-${r.y}-${r.c}-${r.n}`, board: "BSEK", paperGrade: r.g, topicGrade: r.g, subject: r.s, year: r.y,
+    section: r.c, qno: r.n, chapter: r.t, text: r.q, ...(r.o ? { options: r.o } : {}), ...(r.a ? { answer: r.a } : {}), ...(r.m ? { marks: r.m } : {}) });
+});
 
 /** Real BSEK papers and BSEK model papers (Karachi Board only). */
 export const PAST_QUESTIONS: PastQuestion[] = qs;

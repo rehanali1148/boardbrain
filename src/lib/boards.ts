@@ -5,6 +5,8 @@
  * AKU-EB = Aga Khan University Examination Board (SSC syllabus 2025; Paper I = 40 MCQs, Paper II = 25 marks of
  *          CRQs/ERQs, Paper III = practical, 10 marks).
  */
+import MATRIC_EXTRA from "./matricExtra.json";
+
 export type Board = "BSEK" | "AKU-EB";
 export const BOARDS: Board[] = ["BSEK", "AKU-EB"];
 
@@ -88,12 +90,16 @@ export const AKUEB_TOPICS: Record<string, AkuebTopic[]> = {
 /** Subjects per board. AKU-EB also has Mathematics (Science Group) and Computer Science papers in BoardBrain. */
 export const SCIENCE_SUBJECTS = ["Physics", "Chemistry", "Biology"] as const;
 export const ALL_SUBJECTS = ["Physics", "Chemistry", "Biology", "Mathematics", "Computer Science"] as const;
-export const subjectsFor = (b: Board): readonly string[] => (b === "AKU-EB" ? ALL_SUBJECTS : SCIENCE_SUBJECTS);
+/** BSEK non-science subjects, shown only once their past papers are in the bank (lib/matricExtra.json). */
+const BSEK_EXTRA_ORDER = ["Mathematics", "English", "Urdu", "Islamiat", "Pakistan Studies"];
+const BSEK_EXTRA_HAVE = new Set((MATRIC_EXTRA as { s: string }[]).map((r) => r.s));
+const BSEK_SUBJECTS: readonly string[] = [...SCIENCE_SUBJECTS, ...BSEK_EXTRA_ORDER.filter((s) => BSEK_EXTRA_HAVE.has(s))];
+export const subjectsFor = (b: Board): readonly string[] => (b === "AKU-EB" ? ALL_SUBJECTS : BSEK_SUBJECTS);
 
 /** "computer science", "MATHEMATICS" … → the canonical subject name ("" when unknown). */
 export function canonSubject(subject: string): string {
   const s = String(subject || "").trim().toLowerCase();
-  return ALL_SUBJECTS.find((x) => x.toLowerCase() === s) || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+  return [...ALL_SUBJECTS, ...BSEK_EXTRA_ORDER].find((x) => x.toLowerCase() === s) || (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 }
 
 /** Maths Paper I has 45 MCQs; the other subjects 40. */

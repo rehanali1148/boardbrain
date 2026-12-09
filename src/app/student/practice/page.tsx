@@ -462,7 +462,7 @@ export default function PracticeBlitzPage() {
 
                 {/* Question Text */}
                 <div className="space-y-1.5">
-                  <div className="text-sm md:text-base font-semibold text-slate-100">
+                  <div dir="auto" className="bb-auto text-sm md:text-base font-semibold text-slate-100">
                     <KaTeXRenderer math={q.text_en} />
                   </div>
                   {q.figure && (
@@ -507,7 +507,7 @@ export default function PracticeBlitzPage() {
                         <span className="w-5 h-5 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
                           {key}
                         </span>
-                        <div className="flex-1">
+                        <div dir="auto" className="bb-auto flex-1">
                           <KaTeXRenderer math={optText as string} />
                         </div>
                         {blitzResult && isCorrectAnswer && (

@@ -1164,7 +1164,12 @@ export function chaptersFor(board: Board, subject: string, grade: number): Chapt
   if (board === "AKU-EB") {
     return akuebTopics(subClean, grade).map((t) => ({ chapter_name: t.name, question_count: count(t.name), subject: subClean, grade }));
   }
-  return (FALLBACK_CHAPTERS[`${subClean}_${grade}`] || []).map((c) => ({ ...c, question_count: count(c.chapter_name) }));
+  const fixed = FALLBACK_CHAPTERS[`${subClean}_${grade}`];
+  if (fixed) return fixed.map((c) => ({ ...c, question_count: count(c.chapter_name) }));
+  // Subjects with past papers but no chapter list (BSEK English, Maths, Urdu, Islamiat, Pak Studies): the paper topics, most-asked first.
+  const tally = new Map<string, number>();
+  PAST_QUESTIONS.filter((q) => q.topicGrade === grade && q.subject.toLowerCase() === subClean.toLowerCase()).forEach((q) => tally.set(q.chapter, (tally.get(q.chapter) || 0) + 1));
+  return Array.from(tally.entries()).sort((a, b) => b[1] - a[1]).map(([name]) => ({ chapter_name: name, question_count: count(name), subject: subClean, grade }));
 }
 
 /** Practice questions for a chapter (falls back to the whole subject of that class, never another subject or board). */

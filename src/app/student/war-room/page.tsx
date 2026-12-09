@@ -241,7 +241,7 @@ export default function WarRoomPage() {
                     {i + 1}. {q.chapter_name}
                     {q.asked_years?.length ? ` • came in ${q.asked_years.join(", ")}` : ""}
                   </p>
-                  <div className="text-sm text-slate-100">
+                  <div dir="auto" className="bb-auto text-sm text-slate-100">
                     <KaTeXRenderer math={q.text_en} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
