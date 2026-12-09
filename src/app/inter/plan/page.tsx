@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarClock, Compass, Target } from "lucide-react";
-import { GROUP_SUBJECTS, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
+import { subjectsOf, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
 import { getInterMeta, useInterProfile } from "@/lib/inter/useInter";
 import { oldSyllabusTopics, topicStats } from "@/lib/inter/interReview";
 
@@ -62,7 +62,7 @@ export default function InterPlanPage() {
     }
   };
 
-  const subjects = GROUP_SUBJECTS[profile.group];
+  const subjects = subjectsOf(profile.group, profile.cls);
   useEffect(() => {
     if (!ready) return;
     const s: Record<string, Record<string, [number, number]>> = {};

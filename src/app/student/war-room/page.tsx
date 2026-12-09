@@ -72,7 +72,7 @@ const opts = (q: QuestionItem): Record<string, string> => {
     return {};
   }
 };
-const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (t: string) => t.toLowerCase().replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim();
 
 /** Board Exam War Room: countdown, 3 must-do chapters, a 20-minute mini-paper and a printable last-night sheet. */
 export default function WarRoomPage() {

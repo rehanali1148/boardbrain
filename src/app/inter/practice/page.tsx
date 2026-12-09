@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle, RotateCcw, Shuffle } from "lucide-react";
-import { GROUP_SUBJECTS, INTER_SUBJECTS, csOptionOf, interLabel, isRightOption, type CsOption, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
+import { subjectsOf, INTER_SUBJECTS, csOptionOf, interLabel, isRightOption, type CsOption, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
 import { dueInterCards, mergeInterRepeats, oldSyllabusTopics, recordInterAnswer } from "@/lib/inter/interReview";
 import LearnCard from "@/components/learn/LearnCard";
@@ -22,7 +22,7 @@ function shuffle<T>(a: T[]) {
 
 export default function InterPracticePage() {
   const { profile, ready } = useInterProfile();
-  const groupSubjects = GROUP_SUBJECTS[profile.group];
+  const groupSubjects = subjectsOf(profile.group, profile.cls);
   const [subject, setSubject] = useState<string>("");
   const [topic, setTopic] = useState<string>("");
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
@@ -200,7 +200,7 @@ export default function InterPracticePage() {
               </span>
               <span>{q.g}</span>
             </div>
-            <p className="text-sm font-semibold text-slate-100 whitespace-pre-line">{q.x}</p>
+            <p dir="auto" className="bb-auto text-sm font-semibold text-slate-100 whitespace-pre-line">{q.x}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(q.o || []).map((opt, k) => {
                 const letter = L[k];
@@ -217,7 +217,7 @@ export default function InterPracticePage() {
                     className={`text-left px-3 py-2 rounded-xl border border-slate-700 text-sm text-slate-200 flex items-start gap-2 ${state} ${!mine ? "hover:border-sky-500" : ""}`}
                   >
                     <span className="font-bold text-sky-400">{letter}</span>
-                    <span className="whitespace-pre-line">{opt}</span>
+                    <span dir="auto" className="bb-auto whitespace-pre-line">{opt}</span>
                   </button>
                 );
               })}

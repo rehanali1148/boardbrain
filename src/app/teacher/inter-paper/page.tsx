@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { FileText, Printer, RefreshCw } from "lucide-react";
-import { INTER_SUBJECTS, interLabel, type InterClass, type InterRecord } from "@/lib/inter/inter";
+import { classSubjects, interLabel, type InterClass, type InterRecord } from "@/lib/inter/inter";
 import { getInterQuestions } from "@/lib/inter/useInter";
 import { mergeInterRepeats, oldSyllabusTopics } from "@/lib/inter/interReview";
 
@@ -145,7 +145,7 @@ export default function InterPaperPage() {
             </button>
           ))}
           <span className="w-2" />
-          {INTER_SUBJECTS.map((s) => (
+          {classSubjects(cls).map((s) => (
             <button key={s} onClick={() => setSubject(s)} className={`px-3 py-1.5 rounded-lg font-bold border ${subject === s ? "bg-brand-amber text-slate-950 border-amber-300" : "border-slate-700"}`}>
               {s}
             </button>
@@ -214,10 +214,10 @@ export default function InterPaperPage() {
                 <ol className="list-decimal pl-6 space-y-2 mt-2">
                   {paper.mcq.map((q) => (
                     <li key={q.id}>
-                      <span className="whitespace-pre-line">{q.x}</span>
+                      <span dir="auto" className="bb-auto whitespace-pre-line">{q.x}</span>
                       <div className="grid grid-cols-2 gap-x-4">
                         {(q.o || []).map((o, k) => (
-                          <span key={k}>
+                          <span key={k} dir="auto" className="bb-auto">
                             ({L[k].toLowerCase()}) {o}
                           </span>
                         ))}
@@ -232,7 +232,7 @@ export default function InterPaperPage() {
                 <p className="font-bold">SECTION B: Short-Answer Questions ({paper.short.length * cfg.sm} marks, {cfg.sm} each)</p>
                 <ol className="list-decimal pl-6 space-y-2 mt-2">
                   {paper.short.map((q) => (
-                    <li key={q.id} className="whitespace-pre-line">
+                    <li key={q.id} dir="auto" className="bb-auto whitespace-pre-line">
                       {q.x}
                     </li>
                   ))}
@@ -244,7 +244,7 @@ export default function InterPaperPage() {
                 <p className="font-bold">SECTION C: Detailed-Answer Questions ({paper.long.length * cfg.lm} marks, {cfg.lm} each)</p>
                 <ol className="list-decimal pl-6 space-y-2 mt-2">
                   {paper.long.map((q) => (
-                    <li key={q.id} className="whitespace-pre-line">
+                    <li key={q.id} dir="auto" className="bb-auto whitespace-pre-line">
                       {q.x}
                     </li>
                   ))}

@@ -119,7 +119,7 @@ const OLD_SYLLABUS: Record<string, string[]> = {
 };
 export const oldSyllabusTopics = (cls: number, subject: string): string[] => OLD_SYLLABUS[`${cls}|${subject}`] || [];
 
-const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (t: string) => t.toLowerCase().replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim();
 
 /** The board repeats MCQs word for word: keep one (newest), with every year it came. */
 export function mergeInterRepeats(list: InterRecord[]): (InterRecord & { years: number[] })[] {

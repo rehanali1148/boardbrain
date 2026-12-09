@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Target, FileText, MessageSquareHeart, BookOpen, Info, Flame } from "lucide-react";
 import { dueInterCards, interStreak, todaysDaily } from "@/lib/inter/interReview";
-import { GROUP_SUBJECTS, INTER_GROUPS, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
+import { subjectsOf, INTER_GROUPS, interLabel, type InterMetaSubject } from "@/lib/inter/inter";
 import { getInterMeta, useInterProfile, setLevel } from "@/lib/inter/useInter";
 import { getMe, firstName } from "@/lib/me";
 
@@ -21,7 +21,7 @@ export default function InterHomePage() {
     setDaily({ streak: interStreak(), due: dueInterCards().length, done: !!todaysDaily() });
   }, []);
 
-  const subjects = GROUP_SUBJECTS[profile.group];
+  const subjects = subjectsOf(profile.group, profile.cls);
   const stat = (s: string) => meta.find((m) => m.subject === s && m.cls === profile.cls);
 
   return (
@@ -74,20 +74,14 @@ export default function InterHomePage() {
       {ready && subjects.length === 0 && (
         <div className="bg-[#10192D] border border-amber-700/50 rounded-2xl p-4 text-sm text-slate-200 flex gap-3">
           <Info className="w-5 h-5 text-brand-amber shrink-0" />
-          <p>
-            Commerce (Accounting, Economics, Business Maths, Banking, Commercial Geography, Statistics) is being added from the real BIEK past papers.
-            Meanwhile you can use the AI Guru for any commerce topic.
-          </p>
+          <p>{profile.group} questions are being added from the real BIEK past papers. Meanwhile you can ask the AI Guru about any subject.</p>
         </div>
       )}
 
-      {ready && profile.group === "Humanities" && (
+      {ready && profile.group === "Commerce" && subjects.length > 0 && (
         <div className="bg-[#10192D] border border-amber-700/50 rounded-2xl p-4 text-sm text-slate-200 flex gap-3">
           <Info className="w-5 h-5 text-brand-amber shrink-0" />
-          <p>
-            Computer Science (Arts Group) is ready. The other Humanities subjects are being added from the real BIEK past papers.
-            Meanwhile you can ask the AI Guru about any subject.
-          </p>
+          <p>Principles of Commerce, Banking and Statistics are still being added. Ask the AI Guru about them meanwhile.</p>
         </div>
       )}
 

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Send, Sparkles, FileText } from "lucide-react";
-import { GROUP_SUBJECTS, INTER_SUBJECTS, interLabel } from "@/lib/inter/inter";
+import { subjectsOf, INTER_SUBJECTS, interLabel } from "@/lib/inter/inter";
 import { askInterGuru, useInterProfile } from "@/lib/inter/useInter";
 import { PhotoQuestionButton } from "@/components/learn/AiTools";
 
@@ -37,7 +37,7 @@ export default function InterGuruPage() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  const subjects = GROUP_SUBJECTS[profile.group].length ? GROUP_SUBJECTS[profile.group] : [...INTER_SUBJECTS];
+  const subjects = subjectsOf(profile.group, profile.cls).length ? subjectsOf(profile.group, profile.cls) : [...INTER_SUBJECTS];
 
   useEffect(() => {
     if (!ready) return;

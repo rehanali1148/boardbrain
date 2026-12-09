@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Flame, XCircle } from "lucide-react";
-import { GROUP_SUBJECTS, interLabel, isRightOption, type InterRecord } from "@/lib/inter/inter";
+import { subjectsOf, interLabel, isRightOption, type InterRecord } from "@/lib/inter/inter";
 import { getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
 import { dueInterCards, interStreak, oldSyllabusTopics, recordInterAnswer, saveDaily, todaysDaily } from "@/lib/inter/interReview";
 import { whatsappShare } from "@/components/learn/LearnCard";
@@ -24,7 +24,7 @@ export default function InterDailyPage() {
     if (!ready) return;
     setStreak(interStreak());
     setDoneToday(todaysDaily());
-    const subjects = GROUP_SUBJECTS[profile.group];
+    const subjects = subjectsOf(profile.group, profile.cls);
     const due = dueInterCards().slice(0, SIZE).map((q) => ({ ...q, review: true }));
     const need = SIZE - due.length;
     if (!need || !subjects.length) {
@@ -106,7 +106,7 @@ export default function InterDailyPage() {
               </span>
               {q.review ? <span className="font-bold text-amber-300">Mistake re-test</span> : null}
             </div>
-            <p className="text-sm font-semibold text-slate-100 whitespace-pre-line">{q.x}</p>
+            <p dir="auto" className="bb-auto text-sm font-semibold text-slate-100 whitespace-pre-line">{q.x}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {(q.o || []).map((opt, k) => {
                 const letter = L[k];
@@ -123,7 +123,7 @@ export default function InterDailyPage() {
                     className={`text-left px-3 py-2 rounded-xl border border-slate-700 text-sm text-slate-200 flex items-start gap-2 ${state} ${!mine ? "hover:border-sky-500" : ""}`}
                   >
                     <span className="font-bold text-sky-400">{letter}</span>
-                    <span className="whitespace-pre-line">{opt}</span>
+                    <span dir="auto" className="bb-auto whitespace-pre-line">{opt}</span>
                   </button>
                 );
               })}

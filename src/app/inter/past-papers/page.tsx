@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, MessageSquareHeart } from "lucide-react";
-import { GROUP_SUBJECTS, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
+import { subjectsOf, interLabel, type InterMetaSubject, type InterRecord } from "@/lib/inter/inter";
 import { getInterMeta, getInterQuestions, useInterProfile } from "@/lib/inter/useInter";
 import { MarkMyAnswer } from "@/components/learn/AiTools";
 
@@ -12,7 +12,7 @@ const SECTION = { A: "Section A: Multiple Choice Questions", B: "Section B: Shor
 
 export default function InterPastPapersPage() {
   const { profile, ready } = useInterProfile();
-  const groupSubjects = GROUP_SUBJECTS[profile.group];
+  const groupSubjects = subjectsOf(profile.group, profile.cls);
   const [meta, setMeta] = useState<InterMetaSubject[]>([]);
   const [subject, setSubject] = useState("");
   const [year, setYear] = useState<number | 0>(0);
@@ -115,8 +115,8 @@ export default function InterPastPapersPage() {
               <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">{SECTION[s] || `Section ${s}`}</h3>
               {items.map((q) => (
                 <div key={q.id} className="border-t border-slate-800 pt-3 first:border-0 first:pt-0 space-y-2">
-                  <p className="text-sm text-slate-100 whitespace-pre-line">
-                    <span className="font-bold text-sky-400 mr-1.5">({q.q})</span>
+                  <p dir="auto" className="bb-auto text-sm text-slate-100 whitespace-pre-line">
+                    <span className="font-bold text-sky-400 mx-1.5">({q.q})</span>
                     {q.x}
                     {q.m ? <span className="text-[10px] text-slate-500 ml-1.5">[{q.m} marks]</span> : null}
                   </p>

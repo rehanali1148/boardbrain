@@ -6,20 +6,33 @@
  * (see interBank.ts), so the pages never download thousands of questions.
  */
 
+import HAVE from "./interSubjects.json";
+
 export type InterClass = 11 | 12;
 export type InterGroup = "Pre-Engineering" | "Pre-Medical" | "Computer Science" | "Commerce" | "Humanities";
 export const INTER_GROUPS: InterGroup[] = ["Pre-Engineering", "Pre-Medical", "Computer Science", "Commerce", "Humanities"];
 
-/** Subjects with a typed question bank, per group (Karachi Inter scheme of studies). */
+/** Compulsory papers every group sits (Islamiat in XI, Pakistan Studies in XII). */
+export const COMPULSORY = ["English", "Urdu", "Islamiat", "Pakistan Studies"];
+
+/** Group subjects (Karachi Inter scheme of studies) whose past papers are typed; compulsory papers are added by subjectsOf. */
 export const GROUP_SUBJECTS: Record<InterGroup, string[]> = {
   "Pre-Engineering": ["Physics", "Chemistry", "Mathematics"],
   "Pre-Medical": ["Physics", "Chemistry", "Botany", "Zoology"],
   "Computer Science": ["Physics", "Mathematics", "Computer Science"],
-  // Commerce books are not freely available; commerce subjects come later from the past papers and the BIEK syllabus
-  Commerce: [],
-  // Humanities (Arts): only Computer Science (Arts Group) papers are typed so far; the other subjects come later
-  Humanities: ["Computer Science"],
+  Commerce: ["Accounting", "Business Mathematics", "Economics", "Commercial Geography"],
+  // Humanities (Arts): students choose three electives
+  Humanities: [
+    "Economics", "Civics", "Islamic History", "General History", "Geography", "Education", "Sociology", "Psychology", "Logic",
+    "Library Science", "Computer Science", "Urdu Elective", "Urdu Literature", "Persian", "Arabic",
+  ],
 };
+
+/** The subjects this group+class can practise: its electives, then the compulsory papers, only those with typed questions. */
+export function subjectsOf(group: InterGroup, cls: number): string[] {
+  const have = new Set<string>((HAVE as Record<string, string[]>)[String(cls)] || []);
+  return [...(GROUP_SUBJECTS[group] || []), ...COMPULSORY].filter((s) => have.has(s));
+}
 
 /** Class XII Computer Science has two options on the same paper; a student sits only one. */
 export type CsOption = "C" | "VB";
@@ -36,7 +49,11 @@ export function isRightOption(q: { o?: string[]; a?: string }, letter: string): 
   return !!mine && mine === norm(q.o?.[L.indexOf(q.a)]);
 }
 
-export const INTER_SUBJECTS = ["Physics", "Chemistry", "Botany", "Zoology", "Mathematics", "Computer Science"] as const;
+/** Every subject with typed BIEK questions in either class. */
+export const INTER_SUBJECTS: readonly string[] = Array.from(new Set(Object.values(HAVE as Record<string, string[]>).flat()));
+
+/** Urdu, Persian or Arabic script: show right-to-left. */
+export const isRtl = (t?: string) => /[؀-ۿ]/.test(t || "");
 
 /** One question as stored in interBank.json (short keys keep the file small). */
 export interface InterRecord {
@@ -67,3 +84,6 @@ export interface InterMetaSubject {
 }
 
 export const interLabel = (c: InterClass) => (c === 11 ? "Class XI (Part I)" : "Class XII (Part II)");
+
+/** Subjects with typed questions in one class (teacher paper generator). */
+export const classSubjects = (cls: number): string[] => (HAVE as Record<string, string[]>)[String(cls)] || [];

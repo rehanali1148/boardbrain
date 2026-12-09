@@ -60,3 +60,10 @@ body {
     font-family: 'Times New Roman', serif !important;
   }
 }
+
+/* Inter questions in Urdu, Persian or Arabic (dir="auto" turns them right-to-left): Nastaliq, with room for the script */
+.bb-auto:dir(rtl) {
+  font-family: var(--font-nastaliq);
+  line-height: 2.2;
+  text-align: right;
+}

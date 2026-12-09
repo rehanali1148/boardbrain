@@ -10,9 +10,21 @@ import json, os, re, sys
 
 SRC = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "..", "src", "lib", "inter", "interBank.json")
-ABBR = {"Physics": "PHY", "Chemistry": "CHE", "Botany": "BOT", "Zoology": "ZOO", "Mathematics": "MAT", "Computer Science": "CS"}
+ABBR = {"Physics": "PHY", "Chemistry": "CHE", "Botany": "BOT", "Zoology": "ZOO", "Mathematics": "MAT", "Computer Science": "CS",
+        # Compulsory, Commerce and Humanities subjects (second transcription round, Dec 2026)
+        "English": "ENG", "Urdu": "URD", "Urdu Elective": "URE", "Urdu Literature": "URL", "Islamiat": "ISL",
+        "Pakistan Studies": "PST", "Accounting": "ACC", "Business Mathematics": "BMT", "Commercial Geography": "CGE",
+        "Economics": "ECO", "Civics": "CIV", "Islamic History": "IHI", "General History": "GHI", "Geography": "GEO",
+        "Education": "EDU", "Sociology": "SOC", "Psychology": "PSY", "Logic": "LOG", "Library Science": "LIB",
+        "Persian": "PER", "Arabic": "ARB", "Home Economics": "HEC"}
 CANON = {"physics": "Physics", "chemistry": "Chemistry", "botany": "Botany", "zoology": "Zoology", "biology": "Botany",
-         "mathematics": "Mathematics", "maths": "Mathematics", "computer science": "Computer Science"}
+         "mathematics": "Mathematics", "maths": "Mathematics", "computer science": "Computer Science",
+         **{k.lower(): k for k in ["English", "Urdu", "Urdu Elective", "Urdu Literature", "Islamiat", "Pakistan Studies", "Accounting",
+                                   "Business Mathematics", "Commercial Geography", "Economics", "Civics", "Islamic History",
+                                   "General History", "Geography", "Education", "Sociology", "Psychology", "Logic",
+                                   "Library Science", "Persian", "Arabic", "Home Economics"]},
+         "pak studies": "Pakistan Studies", "pakistan study": "Pakistan Studies", "urdu (elective)": "Urdu Elective",
+         "islamic studies": "Islamiat"}
 
 
 def group_code(g: str) -> str:
@@ -83,5 +95,9 @@ for fname in sorted(os.listdir(SRC)):
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 with open(OUT, "w", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+# Tiny list of subjects that have questions, per class: the pages import this to hide empty subjects
+have = {c: sorted({r["s"] for r in out if r["c"] == c}) for c in (11, 12)}
+with open(os.path.join(os.path.dirname(os.path.abspath(OUT)), "interSubjects.json"), "w", encoding="utf-8") as f:
+    json.dump({str(c): v for c, v in have.items()}, f, ensure_ascii=False, indent=1)
 print(json.dumps(stats, indent=1))
 print("total", len(out), "| MCQs with answer", sum(1 for r in out if r.get("a")), "->", os.path.abspath(OUT))

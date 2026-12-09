@@ -1183,7 +1183,7 @@ export function questionsFor(board: Board, subject: string, grade: number, chapt
 }
 
 const yearOf = (id: string) => Number((id.match(/-(20\d\d)-/) || [])[1]) || 0;
-const sameText = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const sameText = (t: string) => t.toLowerCase().replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim();
 
 /** The board often repeats a question word for word: keep it once, newest copy, with every year it came. */
 export function mergeRepeats(list: QuestionItem[]): QuestionItem[] {

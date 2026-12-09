@@ -309,7 +309,7 @@ function pastTheory(subject: string, grade: number): TheoryItem[] {
   return papersFor("BSEK")
     .filter((q) => q.section !== "A" && q.subject.toLowerCase() === subject.toLowerCase() && q.topicGrade === grade && q.text.length > 25)
     .filter((q) => {
-      const k = q.text.toLowerCase().replace(/[^a-z0-9]+/g, " ").slice(0, 90);
+      const k = q.text.toLowerCase().replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").slice(0, 90);
       if (seen.has(k)) return false;
       seen.add(k);
       return true;
