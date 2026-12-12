@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { worldRefs } from "@/lib/worldRefs";
 import { createHmac, timingSafeEqual } from "crypto";
 import {
   FALLBACK_PRACTICALS,
@@ -744,6 +745,14 @@ Learner profile: ${profile || "none yet"}`, interSourcesForPrompt(sources)].join
       await logAiUse("guru", "failed", msg);
       return NextResponse.json({ detail: msg.startsWith("AI_") ? msg : "AI_ERROR" }, { status: 502 });
     }
+  }
+
+  // 2b-i. "Learn more from around the world": real Wikipedia / Google-found pages for a topic (no AI-invented links)
+  if (path === "student/world-refs") {
+    if (await limited("refs", req, 30, 900)) return NextResponse.json({ refs: [] });
+    const q = String(body.q || "").slice(0, 200).trim();
+    const refs = q ? await worldRefs(q, body.level === "inter" ? "inter" : "matric") : [];
+    return NextResponse.json({ refs });
   }
 
   // 2b-ii. Textbook pages for an answer that came from the instant (no-AI) answers

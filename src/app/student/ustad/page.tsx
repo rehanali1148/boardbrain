@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import WorldRefs from "@/components/learn/WorldRefs";
 import { useAuth } from "@/lib/authContext";
 import { escalateDoubt, askGuru, getTextbookSources, type TextbookRef } from "@/lib/api";
 import { PhotoQuestionButton } from "@/components/learn/AiTools";
@@ -28,6 +29,7 @@ import {
 } from "lucide-react";
 
 interface Message {
+  refQuery?: string;
   role: "user" | "ustad";
   text: string;
   isAi?: boolean;
@@ -166,6 +168,7 @@ export default function SocraticUstadPage() {
           misconception: ai.misconception_spotted || "",
           pastSources: Array.isArray(ai.past_sources) ? ai.past_sources : [],
           textbookSources: Array.isArray(ai.textbook_sources) ? ai.textbook_sources : [],
+          refQuery: [ai.detected_chapter && ai.detected_chapter !== "General" ? ai.detected_chapter : ai.headline, ai.detected_subject].filter(Boolean).join(" "),
           structuredData: {
             headline: ai.headline,
             explanation,
@@ -374,6 +377,8 @@ export default function SocraticUstadPage() {
                           {m.structuredData.challengeQuestion}
                         </p>
                       </div>
+
+                      {m.refQuery && <WorldRefs query={m.refQuery} level="matric" />}
 
                       {/* Textbook RAG: where to read this in the student's own Sindh textbook */}
                       {m.textbookSources && m.textbookSources.length > 0 && (

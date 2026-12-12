@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import WorldRefs from "@/components/learn/WorldRefs";
 import Link from "next/link";
 import { ArrowLeft, Send, Sparkles, FileText } from "lucide-react";
 import { subjectsOf, INTER_SUBJECTS, interLabel } from "@/lib/inter/inter";
@@ -19,7 +20,7 @@ interface Source {
 interface Msg {
   role: "user" | "guru";
   text: string;
-  data?: { headline?: string; explanation?: string; real_life_example?: string; board_answer?: string; formula?: string; step_tip?: string; challenge_question?: string };
+  data?: { detected_chapter?: string; detected_subject?: string; headline?: string; explanation?: string; real_life_example?: string; board_answer?: string; formula?: string; step_tip?: string; challenge_question?: string };
   sources?: Source[];
 }
 
@@ -120,6 +121,12 @@ export default function InterGuruPage() {
               ) : null}
               {m.data?.step_tip ? <p className="text-xs text-brand-amber">Examiner tip: {m.data.step_tip}</p> : null}
               {m.data?.challenge_question ? <p className="text-xs text-slate-300">Check yourself: {m.data.challenge_question}</p> : null}
+              {m.role === "guru" && m.data?.headline && (
+                <WorldRefs
+                  level="inter"
+                  query={[m.data.detected_chapter && m.data.detected_chapter !== "General" ? m.data.detected_chapter : m.data.headline, m.data.detected_subject].filter(Boolean).join(" ")}
+                />
+              )}
               {m.sources && m.sources.length > 0 && (
                 <div className="border-t border-slate-800 pt-2 space-y-1">
                   <p className="text-[10px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1">

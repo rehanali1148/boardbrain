@@ -3,12 +3,14 @@
 import React from "react";
 import { BookOpenCheck, ExternalLink, Lightbulb } from "lucide-react";
 import { learnFor, MATRIC_URDU_VIDEOS } from "@/lib/resources";
+import WorldRefs from "./WorldRefs";
 
 /** "Learn this chapter": one checked Karachi example + up to 3 free, checked links. Renders nothing when none is written yet. */
 export default function LearnCard({ level, subject, chapter }: { level: "matric" | "inter"; subject: string; chapter: string }) {
   const card = learnFor(level, subject, chapter);
   const extra = level === "matric" ? MATRIC_URDU_VIDEOS : [];
-  if (!card && !extra.length) return null;
+  const world = chapter ? <WorldRefs query={`${chapter} ${subject}`} level={level} compact /> : null;
+  if (!card && !extra.length) return world;
   const links = [...(card?.links || []), ...extra].slice(0, 4);
   return (
     <div className="bg-[#0F1D2E] border border-sky-900/60 rounded-2xl p-4 space-y-2.5">
@@ -39,6 +41,7 @@ export default function LearnCard({ level, subject, chapter }: { level: "matric"
         ))}
       </ul>
       <p className="text-[10px] text-slate-500">Free resources, checked by BoardBrain. They open on another website.</p>
+      {world}
     </div>
   );
 }
