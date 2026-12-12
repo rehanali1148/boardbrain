@@ -93,7 +93,7 @@ async function googleGrounded(q: string, level: string): Promise<WorldRef[]> {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (!key) { groundDiag = "no-key"; return []; }
   const notes: string[] = [];
-  const models = [process.env.GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-flash-latest"].filter(Boolean) as string[];
+  const models = [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter(Boolean) as string[];
   for (const model of models) {
     try {
       const chunks: any[] = await timed(9000, async (signal) => {
