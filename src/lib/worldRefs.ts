@@ -87,9 +87,12 @@ async function pageTitle(u: string, fallback: string): Promise<string> {
   }).catch(() => "") || fallback;
 }
 
+/** Last grounding outcome, for the ?diag check (no secrets). */
+export let groundDiag = "";
 async function googleGrounded(q: string, level: string): Promise<WorldRef[]> {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!key) return [];
+  if (!key) { groundDiag = "no-key"; return []; }
+  const notes: string[] = [];
   const models = [process.env.GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-flash-latest"].filter(Boolean) as string[];
   for (const model of models) {
     try {
@@ -107,11 +110,14 @@ async function googleGrounded(q: string, level: string): Promise<WorldRef[]> {
         if (!r.ok) throw new Error(String(r.status));
         return (await r.json())?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
       });
-      const urls = (await Promise.all(chunks.slice(0, 8).map((c) => realUrl(c?.web?.uri || "")))).filter(allowed);
+      const resolved = await Promise.all(chunks.slice(0, 8).map((c) => realUrl(c?.web?.uri || "")));
+      const urls = resolved.filter(allowed);
+      groundDiag = `${model}: chunks=${chunks.length} sites=${resolved.map(siteOf).join(",")} kept=${urls.length}`;
       const uniq = Array.from(new Set(urls)).slice(0, 4);
       return Promise.all(uniq.map(async (u) => ({ title: await pageTitle(u, siteOf(u)), url: u, site: siteOf(u), source: "web" as const })));
-    } catch {
-      /* try the next model */
+    } catch (e: any) {
+      notes.push(`${model}:${String(e?.message || e).slice(0, 40)}`);
+      groundDiag = notes.join(" ");
     }
   }
   return [];
