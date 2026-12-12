@@ -141,7 +141,8 @@ async function groqSearch(q: string, level: string): Promise<WorldRef[]> {
   const keys = groqKeys();
   if (!keys.length) { groundDiag += " groq:no-key"; return []; }
   const base = process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1";
-  for (const key of keys.slice(0, 3)) {
+  const models = ["groq/compound-mini", "groq/compound", "compound-beta-mini", "compound-beta"];
+  for (const key of keys.slice(0, 2)) for (const model of models) {
     try {
       const results: any[] = await timed(12000, async (signal) => {
         const r = await fetch(`${base}/chat/completions`, {
@@ -149,7 +150,7 @@ async function groqSearch(q: string, level: string): Promise<WorldRef[]> {
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
           signal,
           body: JSON.stringify({
-            model: "groq/compound-mini",
+            model,
             temperature: 0,
             max_tokens: 300,
             messages: [{ role: "user", content: `Search the web for the best free pages that explain "${q}" for a ${level} student (Khan Academy, Britannica, BBC Bitesize, PhET, OpenStax, LibreTexts and similar). List the links.` }],
@@ -168,7 +169,7 @@ async function groqSearch(q: string, level: string): Promise<WorldRef[]> {
         .slice(0, 4)
         .map((x) => ({ title: String(x.title || siteOf(x.url)).slice(0, 140), url: x.url, site: siteOf(x.url), source: "web" as const }));
     } catch (e: any) {
-      groundDiag += ` groq:${String(e?.message || e).slice(0, 30)}`;
+      groundDiag += ` ${model}:${String(e?.message || e).slice(0, 30)}`;
     }
   }
   return [];
