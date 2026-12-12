@@ -53,7 +53,7 @@ async function timed<T>(ms: number, fn: (s: AbortSignal) => Promise<T>): Promise
   }
 }
 
-async function wikipedia(q: string, lang: "en" | "ur", n: number): Promise<WorldRef[]> {
+async function wikipedia(q: string, lang: "en" | "ur" | "simple", n: number): Promise<WorldRef[]> {
   const p = new URLSearchParams({
     action: "query", format: "json", generator: "search", gsrsearch: q, gsrlimit: String(n), gsrnamespace: "0",
     prop: "extracts|info", exintro: "1", explaintext: "1", exsentences: "2", inprop: "url",
@@ -89,9 +89,11 @@ async function pageTitle(u: string, fallback: string): Promise<string> {
 
 /** Last grounding outcome, for the ?diag check (no secrets). */
 export let groundDiag = "";
+let googleRestUntil = 0;
 async function googleGrounded(q: string, level: string): Promise<WorldRef[]> {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
   if (!key) { groundDiag = "no-key"; return []; }
+  if (Date.now() < googleRestUntil) { groundDiag = "google:resting"; return []; }
   const notes: string[] = [];
   const models = [process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash", "gemini-flash-latest"].filter(Boolean) as string[];
   for (const model of models) {
@@ -120,6 +122,55 @@ async function googleGrounded(q: string, level: string): Promise<WorldRef[]> {
       groundDiag = notes.join(" ");
     }
   }
+  // every model out of quota: rest Google grounding for 30 minutes on this instance
+  if (notes.length && notes.every((n) => n.endsWith(":429"))) googleRestUntil = Date.now() + 30 * 60000;
+  return [];
+}
+
+/** Groq's web-search model (groq/compound-mini) with our existing Groq keys: its search results carry real URLs. */
+function groqKeys(): string[] {
+  const out: string[] = [];
+  const add = (v?: string) => (v || "").split(",").map((x) => x.trim()).filter(Boolean).forEach((k) => !out.includes(k) && out.push(k));
+  add(process.env.GROQ_API_KEYS);
+  add(process.env.GROQ_API_KEY);
+  for (let i = 2; i <= 9; i++) add(process.env[`GROQ_API_KEY_${i}`]);
+  return out;
+}
+
+async function groqSearch(q: string, level: string): Promise<WorldRef[]> {
+  const keys = groqKeys();
+  if (!keys.length) { groundDiag += " groq:no-key"; return []; }
+  const base = process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1";
+  for (const key of keys.slice(0, 3)) {
+    try {
+      const results: any[] = await timed(12000, async (signal) => {
+        const r = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+          signal,
+          body: JSON.stringify({
+            model: "groq/compound-mini",
+            temperature: 0,
+            max_tokens: 300,
+            messages: [{ role: "user", content: `Search the web for the best free pages that explain "${q}" for a ${level} student (Khan Academy, Britannica, BBC Bitesize, PhET, OpenStax, LibreTexts and similar). List the links.` }],
+          }),
+        });
+        if (!r.ok) throw new Error(String(r.status));
+        const d = await r.json();
+        const tools: any[] = d?.choices?.[0]?.message?.executed_tools || [];
+        return tools.flatMap((t) => t?.search_results?.results || []);
+      });
+      const kept = results.filter((x) => x?.url && allowed(x.url));
+      groundDiag += ` groq: results=${results.length} kept=${kept.length}`;
+      const seen = new Set<string>();
+      return kept
+        .filter((x) => !seen.has(x.url) && seen.add(x.url))
+        .slice(0, 4)
+        .map((x) => ({ title: String(x.title || siteOf(x.url)).slice(0, 140), url: x.url, site: siteOf(x.url), source: "web" as const }));
+    } catch (e: any) {
+      groundDiag += ` groq:${String(e?.message || e).slice(0, 30)}`;
+    }
+  }
   return [];
 }
 
@@ -133,15 +184,22 @@ export async function worldRefs(query: string, level: "matric" | "inter" = "matr
   if (hit && Date.now() - hit.at < 86400000) return hit.refs;
 
   const ur = URDU.test(q);
-  const [wikiEn, wikiUr, web] = await Promise.all([
+  const who = level === "inter" ? "Pakistani Class 11-12 (Inter)" : "Pakistani Class 9-10 (Matric)";
+  groundDiag = "";
+  const [wikiEn, wikiUr, wikiSimple, google] = await Promise.all([
     ur ? Promise.resolve([]) : wikipedia(q, "en", 2),
     ur ? wikipedia(q, "ur", 2) : Promise.resolve([]),
-    googleGrounded(q, level === "inter" ? "Pakistani Class 11-12 (Inter)" : "Pakistani Class 9-10 (Matric)"),
+    ur || level === "inter" ? Promise.resolve([]) : wikipedia(q, "simple", 1),
+    googleGrounded(q, who),
   ]);
+  // Google grounding has a small free quota; Groq's search model is the second web engine
+  const web = google.length ? google : await groqSearch(q, who);
   const seen = new Set<string>();
-  const refs = [...wikiUr, ...wikiEn, ...web].filter((r) => {
+  const refs = [...wikiUr, ...wikiSimple, ...wikiEn.slice(0, 1), ...web, ...wikiEn.slice(1)].filter((r) => {
     const k = r.url.replace(/[#?].*$/, "").replace(/\/$/, "");
-    if (seen.has(k)) return false;
+    const t = r.title.toLowerCase();
+    if (seen.has(k) || seen.has(t)) return false;
+    seen.add(t);
     seen.add(k);
     return true;
   }).slice(0, 5);
