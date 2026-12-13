@@ -46,11 +46,11 @@ export default function Library(){
  {aku&&grade>10&&<p className="text-sm text-slate-300">Selected 2025 syllabus topics for four STEM subjects. Videos are supplementary. Check the official documents above for your exam session.</p>}
  {rows.some(r=>r[2]===sub)&&<div className="grid gap-3 sm:grid-cols-2"><div className="flex flex-wrap gap-2 sm:col-span-2">{formats.map(f=><button key={f} type="button" aria-pressed={format===f} onClick={()=>{F(f);T("")}} className={"rounded-xl p-3 text-sm "+(format===f?"bg-teal-300 text-slate-950":"bg-slate-800 text-white")}>{f} ({available.filter(t=>matches(t,f)).length})</button>)}</div>
  <label>Search {sub}<input type="search" className={input} value={q} placeholder="Type a topic" onChange={e=>{Q(e.target.value);T("")}}/></label>
- <label>Topic<select aria-label="Topic" className={input} value={active||""} onChange={e=>T(e.target.value)}>{topics.map(t=><option key={t}>{t}</option>)}</select></label></div>}
+ <label>Topic<select aria-label="Topic" disabled={!topics.length} className={input} value={active||""} onChange={e=>T(e.target.value)}>{topics.map(t=><option key={t}>{t}</option>)}</select></label></div>}
  {active?<section key={[board,grade,sub,active].join("|")} className="space-y-4"><h2 className="text-xl font-bold">{active}</h2>
  {!videosFor(level,sub,active).length&&!lookup(board,grade,sub,active)?.chapter&&<p className="text-sm text-slate-300">No direct reference video yet.</p>}
  <TopicStudy entry={lookup(board,grade,sub,active)} topic={active} sub={sub} board={board} grade={grade}/>
  <LearnCard subject={sub} level={level} chapter={active}/>
- <a className="block text-teal-300 underline" target="_blank" rel="noreferrer" href={"https://www.khanacademy.org/search?page_search_query="+encodeURIComponent(sub+" "+active)}>Search Khan Academy for this topic ↗</a></section>:<p>{format!=="All topics"?"No matches for this filter. Choose All topics.":q?"No matching topic. Try a shorter search.":"Use the board documents for this subject. Topic lessons are not available yet."}</p>}
+ <a className="block text-teal-300 underline" target="_blank" rel="noreferrer" href={"https://www.khanacademy.org/search?page_search_query="+encodeURIComponent(sub+" "+active)}>Search Khan Academy for this topic ↗</a></section>:<p role="status">{format!=="All topics"?"No matches for this filter. Choose All topics.":q?"No matching topic. Try a shorter search.":"Use the board documents for this subject. Topic lessons are not available yet."}</p>}
  </div>
 }
