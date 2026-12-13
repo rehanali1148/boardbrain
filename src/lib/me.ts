@@ -7,6 +7,7 @@ import type { Board } from "./boards";
 import type { InterGroup } from "./inter/inter";
 
 export interface Me {
+  profileId?: string;
   type: "student" | "teacher";
   name: string;
   level: "matric" | "inter";

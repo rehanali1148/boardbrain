@@ -31,7 +31,7 @@ const ENTRIES: Entry[] = [
   {
     level: "matric",
     subject: "Physics",
-    match: /kinematic|motion/i,
+    match: /^(kinematics?|motion|one.dimensional motion)$/i,
     example: "A bus leaving a stop on Shahrah-e-Faisal speeds up: that is acceleration. Its speedometer shows speed only; velocity also needs the direction.",
     links: [{ title: "Khan Academy: One-dimensional motion", url: "https://www.khanacademy.org/science/physics/one-dimensional-motion", kind: "video" }],
   },

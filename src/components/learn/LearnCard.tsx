@@ -1,5 +1,6 @@
 "use client";
 
+import ConceptLab from "./ConceptLab";
 import React from "react";
 import { BookOpenCheck, ExternalLink, Lightbulb } from "lucide-react";
 import { learnFor, MATRIC_URDU_VIDEOS } from "@/lib/resources";
@@ -10,18 +11,22 @@ import VideoLessons from "./VideoLessons";
 export default function LearnCard({ level, subject, chapter }: { level: "matric" | "inter"; subject: string; chapter: string }) {
   const card = learnFor(level, subject, chapter);
   const extra = level === "matric" ? MATRIC_URDU_VIDEOS : [];
-  const world = chapter ? <WorldRefs query={`${chapter} ${subject}`} level={level} compact /> : null;
-  const videos = chapter ? <VideoLessons level={level} subject={subject} chapter={chapter} /> : null;
+  const [requested,request]=React.useState("");
+  const key=[level,subject,chapter].join("|");
+  const world = !chapter ? null : requested===key
+    ? <WorldRefs key={key} query={`${chapter} ${subject}`} level={level} compact />
+    : <button onClick={()=>request(key)} type="button" className="text-sm text-teal-200 py-3 underline">Find more international references</button>;
+  const videos = chapter ? <VideoLessons key={subject+chapter} level={level} subject={subject} chapter={chapter} /> : null;
   if (!card && !extra.length) return (
     <>
-      {videos}
+      <ConceptLab key={subject+chapter} subject={subject} chapter={chapter}/>{videos}
       {world}
     </>
   );
   const links = [...(card?.links || []), ...extra].slice(0, 4);
   return (
     <>
-    {videos}
+    <ConceptLab key={subject+chapter} subject={subject} chapter={chapter}/>{videos}
     <div className="bg-[#0F1D2E] border border-sky-900/60 rounded-2xl p-4 space-y-2.5">
       <h3 className="text-sm font-bold text-sky-200 flex items-center gap-2">
         <BookOpenCheck className="w-4 h-4" /> Learn this chapter

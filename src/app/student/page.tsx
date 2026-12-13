@@ -68,6 +68,7 @@ export default function StudentHomePage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <a href={"/learn?board="+parseBoard(user?.board)+"&grade="+(Number(user?.class_grade)===10?10:9)} className="block rounded-xl bg-emerald-950 border border-emerald-600 p-4 text-emerald-100"><b>Explore a topic →</b> · Urdu &amp; English videos, interactive charts and quick checks</a>
       {/* Hero Greeting & Countdown Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#10192D] via-[#1E293B] to-[#0B1120] border border-slate-800 p-5 md:p-6 shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

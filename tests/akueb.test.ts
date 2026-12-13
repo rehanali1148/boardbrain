@@ -148,18 +148,29 @@ test("AKU-EB Paper II: every question has its official image, marks, a real topi
   assert.deepEqual(chem9.years, []);
 });
 
-test("AKU-EB Maths and Computer Science: on the board, with chapters, practice and radar; never on BSEK", async () => {
+test("AKU-EB Maths and Computer Science: on the board, with chapters, practice and radar; board banks stay separate", async () => {
   const { subjectsFor } = await import("../src/lib/boards");
-  assert.deepEqual([...subjectsFor("BSEK")], ["Physics", "Chemistry", "Biology"]);
+  assert.deepEqual([...subjectsFor("BSEK")], ["Physics","Chemistry","Biology","Mathematics","English","Urdu","Islamiat","Pakistan Studies"]);
   assert.ok(subjectsFor("AKU-EB").includes("Mathematics") && subjectsFor("AKU-EB").includes("Computer Science"));
   for (const s of ["Mathematics", "Computer Science"]) for (const g of [9, 10]) {
     const ch = chaptersFor("AKU-EB", s.toLowerCase(), g);
     assert.ok(ch.length > 0 && ch.reduce((a, c) => a + c.question_count, 0) >= 30, `${s} ${g} practice`);
     assert.ok(radarFor(g, s, "AKU-EB").length > 0, `${s} ${g} radar`);
-    assert.equal(questionsFor("BSEK", s, g).filter((q) => q.subject === s).length, 0, `BSEK has no ${s}`);
+    const local = questionsFor("BSEK", s, g).filter(q=>q.subject===s);
+    assert.ok(local.every(q=>!q.question_id.startsWith("AKUEB")));
+    if (s==="Mathematics") assert.ok(local.length>0);
+    else assert.equal(local.length,0);
   }
-  // Maths questions are shown as the printed question: every one has its image
-  for (const q of AKUEB_QUESTIONS.filter((x) => x.subject === "Mathematics")) assert.ok(q.figure, q.id);
+  // Text-only items have four typed choices. Diagram questions must ship the matching asset.
+  const { existsSync } = await import("node:fs");
+  for (const q of AKUEB_QUESTIONS.filter(x=>x.subject==="Mathematics")) {
+    if(q.figure) assert.ok(existsSync("public"+q.figure),q.id);
+    else {
+      assert.ok(q.text.trim().length && !/diagram|figure|shown|given graph|graph below/i.test(q.text),q.id);
+      assert.equal(q.options?.length,4,q.id);
+      assert.ok(q.options?.every(o=>o.trim().length>0),q.id);
+    }
+  }
 });
 
 test("teacher generator: AKU-EB papers use only AKU-EB questions in Paper I/II format; BSEK unchanged", async () => {

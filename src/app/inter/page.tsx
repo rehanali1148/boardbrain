@@ -26,6 +26,7 @@ export default function InterHomePage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <a href={"/learn?board=BIEK&grade="+profile.cls} className="block rounded-xl bg-emerald-950 border border-emerald-600 p-4 text-emerald-100"><b>Explore a topic →</b> · Urdu &amp; English videos, interactive charts and quick checks</a>
       <div className="rounded-2xl bg-gradient-to-br from-[#10192D] via-[#1E293B] to-[#0B1120] border border-slate-800 p-5 md:p-6 shadow-xl space-y-4">
         <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-xs font-semibold border border-sky-500/30">
           <GraduationCap className="w-3.5 h-3.5" />

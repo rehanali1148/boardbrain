@@ -5,7 +5,8 @@
  */
 import type { InterRecord } from "./inter";
 
-const KEY = "bb_inter_review";
+import { studyKey } from "../studyKey";
+const reviewKey=()=>studyKey("bb_inter_review");
 const DAYS = [1, 3, 7, 21];
 const DAY = 24 * 3600 * 1000;
 
@@ -24,7 +25,7 @@ interface Store {
 
 function load(): Store {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    const s = JSON.parse(localStorage.getItem(reviewKey()) || "null");
     if (s && Array.isArray(s.cards)) return { cards: s.cards, days: s.days || [], daily: s.daily, stats: s.stats || {} };
   } catch {
     /* storage blocked */
@@ -35,7 +36,7 @@ function save(s: Store) {
   try {
     s.cards = s.cards.slice(-150);
     s.days = s.days.slice(-120);
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(reviewKey(), JSON.stringify(s));
   } catch {
     /* storage full or blocked */
   }

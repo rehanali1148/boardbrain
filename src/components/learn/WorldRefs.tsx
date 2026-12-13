@@ -40,7 +40,8 @@ export default function WorldRefs({ query, level = "matric", compact = false }: 
     };
   }, [key, q, level]);
 
-  if (q.length < 3 || (refs && !refs.length)) return null;
+  if(q.length<3)return null;
+  if(refs&&!refs.length)return <p className="text-xs text-slate-300">No additional sources available right now.</p>;
   return (
     <div className="p-3 bg-slate-950/60 border border-sky-500/30 rounded-xl space-y-2">
       <span className="text-[10px] font-bold text-sky-300 uppercase tracking-wider flex items-center gap-1">

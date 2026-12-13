@@ -85,6 +85,9 @@ export function retrievePast(question: string, opts: { grade?: number; subject?:
   const qToks = Array.from(new Set(tokens(question)));
   // Enough question words must match: 1 for 1-2 word questions, otherwise at least 2 and 40%
   const known = qToks.filter((t) => idx.df.has(t)).length;
+  // A generic word on its own cannot identify a named scientific law.
+  const generic = new Set(["principle","law","theory","rule","equation","formula"]);
+  if (qToks.some(t=>generic.has(t)) && !qToks.some(t=>!generic.has(t) && t.length>2 && idx.df.has(t))) return [];
   const need = known <= 2 ? 1 : Math.max(2, Math.ceil(known * 0.4));
   const scored = searchBm25(idx, qToks)
     .filter((r) => r.hit >= need)

@@ -68,18 +68,18 @@ export default function PracticeBlitzPage() {
     setUserAnswers({});
     setBlitzResult(null);
     setTimeLeft(60 * qs.length);
-    setTimerActive(true);
+    setTimerActive(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // 5-Minute Timer State (300 seconds)
   const [timeLeft, setTimeLeft] = useState<number>(300);
-  const [timerActive, setTimerActive] = useState<boolean>(true);
+  const [timerActive, setTimerActive] = useState<boolean>(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Initialize Timer
   useEffect(() => {
-    if (timerActive && timeLeft > 0 && !blitzResult) {
+    if (timerActive && questions.length && timeLeft > 0 && !blitzResult) {
       timerRef.current = setTimeout(() => {
         setTimeLeft((prev) => prev - 1);
       }, 1000);
@@ -135,7 +135,7 @@ export default function PracticeBlitzPage() {
       setUserAnswers({});
       setBlitzResult(null);
       setTimeLeft(300); // Reset timer to 5:00
-      setTimerActive(true);
+      setTimerActive(false);
       try {
         const boardKey = user?.board === "AKU-EB" ? "AKUEB" : "BSEK_KARACHI";
         const grade = user?.class_grade || 10;
@@ -215,7 +215,7 @@ export default function PracticeBlitzPage() {
         chosen: results[i].selected_option,
         correct: q.correct_option,
         isCorrect: results[i].is_correct,
-        ms: answerMs.current[q.question_id] ?? 0,
+        ms: !timerActive ? 0 : answerMs.current[q.question_id] ?? 0,
         trap: q.trap_note,
         source: q.is_ai ? "ai" : "bank",
       }))
@@ -232,7 +232,7 @@ export default function PracticeBlitzPage() {
     setUserAnswers({});
     setBlitzResult(null);
     setTimeLeft(300);
-    setTimerActive(true);
+    setTimerActive(false);
     lastEventAt.current = Date.now();
     answerMs.current = {};
   };
@@ -262,7 +262,7 @@ export default function PracticeBlitzPage() {
         setUserAnswers({});
         setBlitzResult(null);
         setTimeLeft(300);
-        setTimerActive(true);
+        setTimerActive(false);
       } else {
         setAiMessage("The AI could not make questions right now. Please try again in a minute.");
       }
@@ -308,7 +308,7 @@ export default function PracticeBlitzPage() {
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
             <Target className="w-5 h-5 text-brand-emerald" />
-            <span>5-Minute Section A MCQ Blitz</span>
+            <span>Practice at your pace</span>
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             {parseBoard(user?.board) === "AKU-EB" ? "AKU-EB Paper I style MCQs from the official model papers." : "Real BSEK past-paper and practice MCQs."} Incorrect options auto-save to Mistake Vault.
@@ -316,7 +316,8 @@ export default function PracticeBlitzPage() {
         </div>
 
         {/* 5-Minute Active Countdown Timer */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {!blitzResult && !timerActive && <button type="button" disabled={!questions.length || Object.keys(userAnswers).length>0} onClick={()=>{ lastEventAt.current=Date.now(); setTimerActive(true) }} className="rounded-xl bg-sky-300 text-slate-950 font-bold px-4 py-3 disabled:hidden">Start timed quiz · {formatTimer(timeLeft)}</button>}
           <div
             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition-all shadow-sm ${
               blitzResult
@@ -327,11 +328,11 @@ export default function PracticeBlitzPage() {
             }`}
           >
             <Clock className="w-4 h-4" />
-            <span>{blitzResult ? "Blitz Completed" : `Time: ${formatTimer(timeLeft)}`}</span>
+            <span>{blitzResult ? "Blitz Completed" : !timerActive ? "Untimed study" : `Time: ${formatTimer(timeLeft)}`}</span>
           </div>
 
           {/* Subject Filter Pills */}
-          <div className="flex items-center gap-1.5 bg-[#10192D] p-1 rounded-xl border border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#10192D] p-1 rounded-xl border border-slate-800">
             {subjectsFor(parseBoard(user?.board)).map((sub) => (
               <button
                 key={sub}
@@ -396,7 +397,7 @@ export default function PracticeBlitzPage() {
           </button>
         </div>
       )}
-      {!reviewMode && <LearnCard level="matric" subject={selectedSubject} chapter={selectedChapter} />}
+      {!timerActive && !reviewMode && <LearnCard level="matric" subject={selectedSubject} chapter={selectedChapter} />}
       {!reviewMode && showingOtherChapters && (
         <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-700/60 text-xs text-amber-200">
           No questions for &quot;{selectedChapter}&quot; yet, so these come from other {selectedSubject} chapters.

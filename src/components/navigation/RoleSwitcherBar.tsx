@@ -35,6 +35,7 @@ export default function RoleSwitcherBar() {
 
   const isTeacherRole = roleKey === "teacher" || roleKey === "campus_head";
 
+  if (pathname === "/learn" || pathname === "/login") return null;
   return (
     <header className="no-print bg-[#10192D] border-b border-slate-800 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-3 sticky top-0 z-50 shadow-md">
       {/* Brand & Campus Tag */}

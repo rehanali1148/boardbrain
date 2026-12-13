@@ -66,6 +66,7 @@ export default function DesktopSidebar() {
   const { profile: interProfile } = useInterProfile();
   const onInterPage = (pathname || "").startsWith("/inter");
 
+  if (pathname === "/learn" || pathname === "/login") return null;
   return (
     <aside className="no-print hidden md:flex flex-col w-64 bg-[#0B1120] border-r border-slate-800/80 p-4 shrink-0 h-[calc(100vh-45px)] sticky top-[45px] overflow-y-auto">
       {/* User Mini Profile Card */}

@@ -11,7 +11,10 @@ const MAP = VIDEOS as unknown as Record<string, V[]>;
 const key = (level: string, subject: string, chapter: string) => `${level}|${subject}|${chapter}`.toLowerCase();
 
 export function videosFor(level: string, subject: string, chapter: string): V[] {
-  return MAP[key(level, subject, chapter)] || [];
+  const direct=MAP[key(level, subject, chapter)];
+  if(direct) return direct;
+  if(level==="inter" && subject==="Biology")return [...(MAP[key(level,"botany",chapter)]||[]),...(MAP[key(level,"zoology",chapter)]||[])];
+  return [];
 }
 
 function embedSrc([p, id, , , , embed]: V): string | null {

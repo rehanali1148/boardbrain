@@ -37,12 +37,14 @@ const input =
 export default function Welcome() {
   const router = useRouter();
   const { switchRole, setBoard, isLoading } = useAuth();
+  const [profiles, setProfiles] = useState<Me[]>([]);
   const [saved, setSaved] = useState<Me | null>(null);
   const [step, setStep] = useState<"who" | "details">("who");
   const [type, setType] = useState<"student" | "teacher">("student");
   const [name, setName] = useState("");
   const [cls, setCls] = useState<Cls | 0>(0);
   const [board, setBoardPick] = useState<Board>("BSEK");
+  const [akuSenior, setAkuSenior] = useState(false);
   const [group, setGroup] = useState<InterGroup>("Pre-Engineering");
   const [college, setCollege] = useState("");
   const [teachLevel, setTeachLevel] = useState<"matric" | "inter">("matric");
@@ -51,12 +53,17 @@ export default function Welcome() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
+    try {
+      const items=JSON.parse(localStorage.getItem("bb_profiles")||"[]");
+      if(Array.isArray(items))setProfiles(items.filter(v=>v?.profileId && v.type==="student" && typeof v.name==="string"));
+    } catch {}
     const m = getMe();
     setSaved(m);
     if (m) {
       setType(m.type);
       setName(m.name);
       if (m.cls) setCls(m.cls);
+      setAkuSenior(m.level==="inter" && m.board==="AKU-EB");
       if (m.board) setBoardPick(m.board);
       if (m.group) setGroup(m.group);
       setCollege(m.college || "");
@@ -69,6 +76,10 @@ export default function Welcome() {
   const enter = async (m: Me, staffPin?: string) => {
     if (m.level === "inter") {
       setLevel("inter");
+      if(m.type==="student" && m.board==="AKU-EB"){
+        router.push("/learn?board=AKU-EB&grade="+m.cls);
+        return;
+      }
       try {
         const prev = JSON.parse(localStorage.getItem("boardbrain_inter") || "null") || {};
         localStorage.setItem("boardbrain_inter", JSON.stringify({ cls: m.cls === 12 ? 12 : m.cls === 11 ? 11 : prev.cls || 11, group: m.group || prev.group || "Pre-Engineering" }));
@@ -105,9 +116,14 @@ export default function Welcome() {
     if (type === "student") {
       if (!cls) return setErr("Please choose your class.");
       const level = cls >= 11 ? "inter" : "matric";
-      m = { type, name: n, level, cls, college: college.trim().slice(0, 80) || undefined, ...(level === "inter" ? { group } : { board }) };
+      m = { type, name: n, profileId:saved?.profileId || crypto.getRandomValues(new Uint32Array(4)).join("-"), level, cls, college: college.trim().slice(0, 80) || undefined, ...(level === "inter" ? (akuSenior ? {board:"AKU-EB" as const} : { group }) : { board }) };
     } else {
       m = { type, name: n, level: teachLevel, college: college.trim().slice(0, 80) || undefined, subject: subject.trim().slice(0, 40) || undefined, ...(teachLevel === "matric" ? { board } : { group }) };
+    }
+    if(m.type==="student" && m.profileId){
+      // Store only the display name and study settings for the local picker.
+      const next=[{...m,college:undefined}, ...profiles.filter(p=>p.profileId!==m.profileId)];
+      try{localStorage.setItem("bb_profiles",JSON.stringify(next));setProfiles(next)}catch{}
     }
     saveMe(m);
     try {
@@ -118,6 +134,17 @@ export default function Welcome() {
     }
   };
 
+  const others=profiles.filter(p=>p.profileId!==saved?.profileId);
+  const chooser=others.length>0 && <div className="space-y-2">
+    <p className="text-xs text-slate-300">Students on this device · anyone using the device can switch</p>
+    {others.map(p=><div key={p.profileId} className="flex gap-2">
+      <button type="button" className="flex-1 rounded-xl bg-slate-800 p-3 text-sm text-white" onClick={()=>{saveMe(p);location.assign("/login")}}>{firstName(p.name)} · {p.cls} · {p.board||"BIEK"}</button>
+      <button className="text-xs text-sky-300" type="button" onClick={()=>{
+        const next=profiles.filter(v=>v.profileId!==p.profileId);
+        localStorage.setItem("bb_profiles",JSON.stringify(next)); setProfiles(next)
+      }}>Hide</button>
+    </div>)}
+  </div>;
   // Returning visitor: one tap back in
   if (saved && step === "who") {
     return (
@@ -127,7 +154,7 @@ export default function Welcome() {
           <p className="text-xl font-black text-white">{firstName(saved.name)}</p>
           <p className="text-[11px] text-slate-400 mt-1">
             {saved.type === "teacher" ? "Teacher" : saved.cls ? CLASSES.find((c) => c.c === saved.cls)?.label : ""}
-            {saved.level === "inter" ? ` • Inter (BIEK)${saved.group ? ` • ${saved.group}` : ""}` : saved.board ? ` • ${saved.board}` : ""}
+            {saved.level === "inter" && saved.board==="AKU-EB" ? " • AKU-EB HSSC" : saved.level === "inter" ? ` • Inter (BIEK)${saved.group ? ` • ${saved.group}` : ""}` : saved.board ? ` • ${saved.board}` : ""}
             {saved.college ? ` • ${saved.college}` : ""}
           </p>
         </div>
@@ -147,6 +174,7 @@ export default function Welcome() {
             type="button"
             onClick={() => {
               clearMe();
+              setAkuSenior(false);
               setSaved(null);
               setName("");
               setCls(0);
@@ -157,6 +185,7 @@ export default function Welcome() {
             Not {firstName(saved.name)}? Start fresh
           </button>
         </div>
+        {chooser}
         {err && <p className="text-xs text-rose-300 text-center">{err}</p>}
       </div>
     );
@@ -165,6 +194,7 @@ export default function Welcome() {
   if (step === "who") {
     return (
       <div className="space-y-3">
+        {chooser}
         <p className="text-sm font-bold text-white text-center">Assalam-o-Alaikum! Are you a…</p>
         <div className="grid grid-cols-2 gap-3">
           {(
@@ -234,14 +264,19 @@ export default function Welcome() {
           ) : null}
           {cls === 11 || cls === 12 ? (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Your group (Karachi Inter Board, BIEK)</label>
+              <p className="text-sm text-white">Your board</p>
+                <div className="grid grid-cols-2 gap-2 my-2">
+                <button type="button" className={chip(!akuSenior,"sky")} aria-pressed={!akuSenior} onClick={()=>setAkuSenior(false)}>BIEK</button>
+                <button type="button" className={chip(akuSenior,"sky")} aria-pressed={akuSenior} onClick={()=>setAkuSenior(true)}>AKU-EB</button>
+                </div>
+                {akuSenior ? <p className="text-sm text-sky-200">HSSC study library, syllabus links and practice checks. BIEK papers are separate.</p> : <><label className="block text-xs font-semibold text-slate-300 mb-1.5">Your group (Karachi Inter Board, BIEK)</label>
               <div className="grid grid-cols-2 gap-2">
                 {INTER_GROUPS.map((g) => (
                   <button key={g} type="button" onClick={() => setGroup(g)} className={chip(group === g, "sky")} aria-pressed={group === g}>
                     {g}
                   </button>
                 ))}
-              </div>
+              </div></>}
             </div>
           ) : null}
         </>

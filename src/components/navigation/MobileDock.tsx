@@ -35,6 +35,7 @@ export default function MobileDock() {
 
   const tabs = isTeacher ? teacherTabs : (pathname || "").startsWith("/inter") ? interTabs : studentTabs;
 
+  if (pathname === "/learn" || pathname === "/login") return null;
   return (
     <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1120]/95 backdrop-blur-md border-t border-slate-800/80 px-2 py-1 shadow-lg">
       <div className="flex items-center justify-around max-w-md mx-auto">

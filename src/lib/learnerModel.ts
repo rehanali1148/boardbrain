@@ -1,17 +1,9 @@
 "use client";
 
-/**
- * BoardBrain learner model: "reads the student's mind" from how they answer.
- *
- * Every MCQ answer is stored with how long the student took. Speed + correctness tell us *why* they got it wrong:
- *   fast & wrong  -> confident misconception (they think they know)   -> fix the idea
- *   slow & wrong  -> knowledge gap (they don't know it yet)          -> teach it
- *   slow & right  -> shaky (got there, but not fluent)               -> practise more
- *   fast & right  -> mastered                                         -> move on
- *
- * Everything lives in this browser's localStorage, one store per student, so no student ever sees another's data.
+/** Attempts, recall and review intervals are local to the current profile.
+ * Timing is optional. It never establishes mastery on its own.
  */
-
+import { studyKey } from "./studyKey";
 export interface AttemptRecord {
   qid: string;
   subject: string;
@@ -64,7 +56,7 @@ function keyFor(studentKey: string) {
 
 export function currentStudentKey(): string {
   try {
-    return localStorage.getItem("boardbrain_role") || "student_10";
+    return studyKey(localStorage.getItem("boardbrain_role") || "student_10");
   } catch {
     return "student_10";
   }
@@ -210,6 +202,10 @@ function streak(days: string[]): number {
   return n;
 }
 
+export function retained(rows: AttemptRecord[],subject:string,chapter:string) {
+  const ok=rows.filter(a=>a.subject===subject && a.chapter===chapter && a.isCorrect && a.chosen!=="NONE");
+  return new Set(ok.map(a=>a.qid)).size>=5 && Math.max(...ok.map(a=>a.at))-Math.min(...ok.map(a=>a.at))>=86400000;
+}
 export function getInsights(studentKey = currentStudentKey()): LearnerInsights {
   const s = load(studentKey);
   const byCh = new Map<string, ChapterInsight>();
@@ -233,8 +229,8 @@ export function getInsights(studentKey = currentStudentKey()): LearnerInsights {
   const chapters = Array.from(byCh.values()).map((c) => {
     c.accuracy = c.attempts ? Math.round((c.correct / c.attempts) * 100) : 0;
     if (c.attempts < 2) c.state = "new";
-    else if (c.accuracy >= 80 && c.fastRight >= c.slowRight) c.state = "mastered";
-    else if (c.fastWrong > c.slowWrong && c.accuracy < 70) c.state = "misconception";
+    else if (c.accuracy >= 80 && retained(s.attempts,c.subject,c.chapter)) c.state = "mastered";
+    else if (c.fastWrong >= 3 && c.fastWrong > c.slowWrong && c.accuracy < 70) c.state = "misconception";
     else if (c.accuracy < 50) c.state = "gap";
     else c.state = "shaky";
     return c;
@@ -268,9 +264,9 @@ export function getInsights(studentKey = currentStudentKey()): LearnerInsights {
         .map((m) => `${m.chapter}: ${m.note}`)
     : [];
 
-  let headline = "Answer a few MCQ Blitz questions and BoardBrain will start reading how you think.";
-  let headlineUr = "چند سوال حل کریں، پھر BoardBrain آپ کی سوچ کو سمجھنا شروع کرے گا۔";
-  let nextAction = "Start a 5-minute MCQ Blitz in any chapter.";
+  let headline = "Try a few questions to see what to review next.";
+  let headlineUr = "چند سوال حل کریں تاکہ اگلی مشق کا انتخاب آسان ہو۔";
+  let nextAction = "Choose a chapter and start untimed practice.";
   if (total > 0 && !enoughData) {
     const left = 5 - total;
     headline = `Good start! Answer ${left} more MCQ${left === 1 ? "" : "s"} and BoardBrain will tell you what it notices about how you think.`;
@@ -295,9 +291,9 @@ export function getInsights(studentKey = currentStudentKey()): LearnerInsights {
       headlineUr = `${weakest.chapter} ابھی آپ کے لیے نیا ہے (${weakest.accuracy}% درست)۔ پہلے بنیادی باتیں سیکھیں۔`;
       nextAction = `Read the ${weakest.chapter} Dual Study Card, then do a Blitz on it.`;
     } else if (weakest.state === "shaky") {
-      headline = `You know ${weakest.chapter} but you are slow and unsure (${weakest.accuracy}%). More short practice will make it automatic.`;
-      headlineUr = `${weakest.chapter} آپ کو آتا ہے مگر ابھی پختہ نہیں (${weakest.accuracy}%)۔ مزید مشق کریں۔`;
-      nextAction = `Do two quick Blitz rounds on ${weakest.chapter} today.`;
+      headline = `${weakest.chapter} · ${weakest.accuracy}% correct so far. Check what you can recall tomorrow.`;
+      headlineUr = `کل ${weakest.chapter} کے چند سوال بغیر مدد کے دوبارہ حل کریں۔`;
+      nextAction = "Explain one answer in your own words, then try a different question.";
     } else {
       headline = `Strong work: you are fluent in ${strongest?.chapter || weakest.chapter}. Time to push a new chapter.`;
       headlineUr = `شاباش! ${strongest?.chapter || weakest.chapter} آپ کو اچھی طرح آتا ہے۔ اب نیا باب شروع کریں۔`;
