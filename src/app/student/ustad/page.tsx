@@ -211,7 +211,9 @@ export default function SocraticUstadPage() {
   useEffect(() => {
     if (askedFromLink.current) return;
     const fromLink = new URLSearchParams(window.location.search).get("q");
-    if (fromLink) {
+    // Search-engine crawlers render this page too: never spend an AI call on them.
+    const isBot = /bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent);
+    if (fromLink && !isBot) {
       askedFromLink.current = true;
       handleSend(fromLink.slice(0, 1500));
     }

@@ -84,7 +84,7 @@ export default function PaperPage({ params }: { params: { slug: string } }) {
                       <p className="mt-1">Correct option: <b>{q.answer}</b>{q.options && !imageOnly ? `: ${q.options["ABCD".indexOf(q.answer)]}` : ""}</p>
                     </details>
                   )}
-                  <Link href={guru(imageOnly ? `${q.text}` : q.text)} className="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 font-bold">
+                  <Link rel="nofollow" href={guru(imageOnly ? `${q.text}` : q.text)} className="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 font-bold">
                     Explain with the AI Guru
                   </Link>
                 </div>

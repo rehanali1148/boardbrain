@@ -135,7 +135,7 @@ export default function InterPastPapersPage() {
                         <Eye className="w-3.5 h-3.5" /> {shown[q.id] ? "Hide answer" : "Show answer"}
                       </button>
                     )}
-                    <Link href={`/inter/guru?q=${encodeURIComponent(q.x.slice(0, 600))}&subject=${encodeURIComponent(q.s)}`} className="text-brand-amber inline-flex items-center gap-1">
+                    <Link rel="nofollow" href={`/inter/guru?q=${encodeURIComponent(q.x.slice(0, 600))}&subject=${encodeURIComponent(q.s)}`} className="text-brand-amber inline-flex items-center gap-1">
                       <MessageSquareHeart className="w-3.5 h-3.5" /> Ask the AI Guru
                     </Link>
                   </div>

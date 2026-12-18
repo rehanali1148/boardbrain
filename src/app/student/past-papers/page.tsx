@@ -180,7 +180,7 @@ export default function PastPapersPage() {
                     <div className="no-print flex flex-wrap items-center gap-2 font-sans text-[10px] text-gray-500 pl-3">
                       <span>{aku ? "Topic" : "Chapter"}: {q.chapter}</span>
                       {aku && (
-                        <a href={`/student/ustad?q=${encodeURIComponent(`Explain this AKU-EB MCQ and why the answer is correct: ${q.text} Options: ${q.options!.map((o, i) => `(${LETTERS[i]}) ${o}`).join(" ")}`)}`}
+                        <a rel="nofollow" href={`/student/ustad?q=${encodeURIComponent(`Explain this AKU-EB MCQ and why the answer is correct: ${q.text} Options: ${q.options!.map((o, i) => `(${LETTERS[i]}) ${o}`).join(" ")}`)}`}
                           className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
                           <Sparkles className="w-3 h-3" /> Explain with the AI Guru
                         </a>
@@ -228,7 +228,7 @@ export default function PastPapersPage() {
                               <Calculator className="w-3 h-3" /> {open ? "Hide solution" : "Show solution"}
                             </button>
                           )}
-                          <a href={`/student/ustad?q=${encodeURIComponent(aku ? `Help me answer this AKU-EB Paper II question (${q.marks || ""} marks) the way AKU-EB marks it: ${q.text.slice(0, 900)}` : q.text)}`} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
+                          <a rel="nofollow" href={`/student/ustad?q=${encodeURIComponent(aku ? `Help me answer this AKU-EB Paper II question (${q.marks || ""} marks) the way AKU-EB marks it: ${q.text.slice(0, 900)}` : q.text)}`} className="flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-white font-bold">
                             <Sparkles className="w-3 h-3" /> Ask the AI Guru
                           </a>
                         </div>
