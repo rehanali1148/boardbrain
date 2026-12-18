@@ -10,6 +10,9 @@ import RegisterSW from "@/components/pwa/RegisterSW";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://boardbrain.schoolos.com.pk"),
+  // "./" resolves to each page's own path, so every page names itself as the main URL
+  // (Search Console flagged "Duplicate without user-selected canonical", Dec 2026).
+  alternates: { canonical: "./" },
   title: "BoardBrain | Your Board Exam AI Guru - Matric (BSEK, AKU-EB) & Inter (BIEK)",
   description: "BoardBrain: syllabus-based Pakistani Board (BSEK Karachi & AKU-EB) academic intelligence platform and AI Guru for Matric (Class 9-10) and Inter (Class XI-XII, BIEK Karachi) students and teachers.",
   openGraph: {
