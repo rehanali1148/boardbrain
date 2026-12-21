@@ -1,0 +1,35 @@
+/* Shared frame around each lab page: header with the way back, and embed mode. */
+:root{color-scheme:light;--bg:#f4f6fb;--ink:#10131a;--muted:#4a5368}
+/* Newer browsers also get the dark theme. */
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a0f1e);--ink:light-dark(#10131a,#eef1f8);--muted:light-dark(#4a5368,#a9b2c7)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.bb-top{background:#0b1f4b;color:#fff;padding:12px 16px 16px}
+.bb-top>div,main{max-width:1100px;margin:0 auto}
+.bb-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;color:#c7d3f0;text-decoration:none;font-weight:600;font-size:15px;border-radius:8px;padding:0 4px;margin-left:-4px}
+.bb-back:hover,.bb-back:focus-visible{color:#fff;text-decoration:underline}
+.bb-back:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+h1{font:700 clamp(28px,6vw,44px)/1.05 "Red Hat Display",system-ui,sans-serif;margin:2px 0 6px}
+.bb-top p{margin:0;color:#c7d3f0;font-size:15px}
+main{padding:14px 12px 28px}
+.bb-foot{max-width:1100px;margin:0 auto;padding:0 16px 28px;font-size:13px;color:var(--muted)}
+.bb-foot a{color:inherit}
+.bb-full{display:none}
+/* Inside an iframe on a BoardBrain page: no header, a small link to open the full page instead. */
+.bb-embed .bb-top,.bb-embed .bb-foot{display:none}
+.bb-embed main{padding:8px 6px 12px}
+.bb-embed .bb-full{display:flex;justify-content:flex-end;max-width:1100px;margin:0 auto;padding:6px 8px 0}
+.bb-full a{font-size:14px;font-weight:600;color:#1d4ed8;color:light-dark(#1d4ed8,#8fb0ff)}
+/* Share and Present buttons (added by lab.js) */
+.bb-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bb-act{font:600 14.5px/1 "Red Hat Text",system-ui,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3d5694;background:#13306e;color:#fff;cursor:pointer}
+.bb-act:hover{background:#1c3f8a}
+.bb-act:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+/* Present (full screen): a slim header so the lab gets the whole screen */
+.bb-present .bb-top{padding:6px 12px}
+.bb-present .bb-top h1,.bb-present .bb-top p,.bb-present .bb-back,.bb-present .bb-foot{display:none}
+.bb-present .bb-top>div{display:flex;justify-content:flex-end}
+.bb-present .bb-actions{margin:0}
+.bb-present main{max-width:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

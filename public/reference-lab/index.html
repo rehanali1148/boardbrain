@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoardBrain Reference Lab · Interactive tools for Class 9–12</title>
+<meta name="claude:search" content="BoardBrain Reference Lab: one home for five free study tools for Class 9 to 12 on the Karachi boards and AKU-EB, a 3D body, a molecule lab, a circuit lab, a graph and motion lab and a code visualiser. Students pick their board, class and subject, or search, and open the exact organ, molecule, question or example program for a chapter. Navy header, colour-coded tool cards and chapter cards on a light page.">
+<meta name="description" content="Free interactive tools for Class 9 to 12 students on the Karachi boards (BSEK, BIEK) and AKU-EB: a 3D body, a molecule lab, a circuit lab, a graph and motion lab, and a code visualiser, each with board-style questions.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="preload" href="fonts/red-hat-text-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="rl.css">
+<script src="catalog.js" defer></script>
+<script src="home.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <p class="brand">BoardBrain</p>
+  <h1>Reference Lab</h1>
+  <p class="lead">See it, turn it, try it. Interactive tools for Class 9–12 on the Karachi boards and AKU-EB, with board-style questions.</p>
+</div></header>
+<main class="wrap">
+  <div id="linksnote"></div>
+  <section aria-labelledby="find-h">
+    <h2 id="find-h">Find your chapter</h2>
+    <div class="finder" id="finder" hidden>
+      <div class="row" role="group" aria-label="Board" id="f-board"><span class="lbl">Board</span></div>
+      <div class="row" role="group" aria-label="Class" id="f-class"><span class="lbl">Class</span></div>
+      <div class="row" role="group" aria-label="Subject" id="f-subject"><span class="lbl">Subject</span></div>
+      <div class="search"><input id="f-q" type="search" placeholder="Search: heart, Ohm's law, isomers, loops…" aria-label="Search the tools" autocomplete="off" enterkeyhint="search"></div>
+    </div>
+    <div id="recent" class="recentbox" hidden></div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="chapters" id="chapters"><noscript><p class="empty">The chapter finder needs JavaScript. You can still open the five tools below.</p></noscript></div>
+  </section>
+  <section aria-labelledby="tools-h">
+    <h2 id="tools-h">The five tools</h2>
+    <div class="tools" id="tools">
+      <!-- Shown until the page script runs, and if it never does. -->
+      <a class="tool" href="body/index.html"><span></span><span><b>3D Body</b><span class="d">Biology, Class 9–12</span></span></a>
+      <a class="tool" href="molecule/index.html"><span></span><span><b>Molecule Lab</b><span class="d">Chemistry, Class 9–12</span></span></a>
+      <a class="tool" href="circuit/index.html"><span></span><span><b>Circuit Lab</b><span class="d">Physics, Class 10–12</span></span></a>
+      <a class="tool" href="graph/index.html"><span></span><span><b>Graph Lab</b><span class="d">Maths and Physics, Class 9–12</span></span></a>
+      <a class="tool" href="code/index.html"><span></span><span><b>Code Visualiser</b><span class="d">Computer Science, Class 9–12</span></span></a>
+    </div>
+  </section>
+  <section aria-labelledby="how-h" class="how">
+    <h2 id="how-h">How to use it</h2>
+    <div class="howgrid">
+      <div class="howcard">
+        <h3>For students</h3>
+        <ol>
+          <li>Pick your board, class and subject above, or search a word from your book.</li>
+          <li>Open a 3D model, tool or example and play with it: turn it, tap the parts, step through it.</li>
+          <li>Try the board-style questions. Type your answer, check it, then open the worked solution.</li>
+        </ol>
+      </div>
+      <div class="howcard">
+        <h3>For parents</h3>
+        <ul>
+          <li>Free, with no sign-up, no adverts and no chat with strangers.</li>
+          <li>Nothing your child types is sent anywhere. The "carry on" list is kept only on this phone.</li>
+          <li>A tool your child has opened once keeps working with a weak connection, or none.</li>
+          <li>Ask your child to show you one question they solved and how they checked it.</li>
+        </ul>
+      </div>
+      <div class="howcard">
+        <h3>For teachers</h3>
+        <ul>
+          <li>Every row opens exactly that organ, circuit, graph, molecule or program. Share it with your class from the <b>Share this page</b> button inside each tool.</li>
+          <li>Use <b>Present</b> inside a tool for a full-screen demonstration on a projector or smart board.</li>
+          <li>Each question has a worked solution in exam style, with units, to go through with the class.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site"><div class="wrap">
+  Runs on BoardBrain's own server. Chapters and classes follow the AKU-EB 2025 syllabi, the BSEK 2025 syllabus and the Sindh Textbook Board books. Chapter numbers differ between books, so search by topic name.
+  <br><a href="credits.html">Credits and licences</a>
+</div></footer>
+</body>
+</html>

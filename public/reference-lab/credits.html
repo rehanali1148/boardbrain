@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Credits and licences · BoardBrain Reference Lab</title>
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="rl.css"></head><body>
+<header class="top"><div class="wrap"><p class="brand"><a href="index.html" style="color:inherit">← BoardBrain Reference Lab</a></p><h1>Credits and licences</h1></div></header>
+<div class="doc"><h2>BoardBrain Reference Lab: credits and licences</h2>
+<h3>Our own work</h3>
+<p>The Reference Lab home page, chapter finder, link list, embed script, offline cache and build script (everything in <code>shell/</code> and <code>tools/</code>) were written for BoardBrain and belong to BoardBrain / MindMergeAI. The five tools inside it are BoardBrain's own work too; their credits follow below, copied from each tool's own ATTRIBUTION.md.</p>
+<h3>3D anatomy models (must stay credited)</h3>
+<p>The 3D Body uses models adapted from <b>BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International</b>, and from the <b>HuBMAP Human Reference Atlas</b> (heart, kidney and eye by Kristen Browne and Heidi Schlehlein), also <b>CC BY 4.0</b>. The 3D Body prints each organ's credit line under its 3D stage, the lab page footer repeats a short credit, and this page lists the full credits. Keep all three in place on any copy of the Reference Lab.</p>
+<h3>Libraries shipped</h3>
+<table><tr><th>Library</th><th>Licence</th><th>Used by</th></tr><tr><td>React, React DOM 18.3</td><td>MIT</td><td>all five tools</td></tr><tr><td>three.js 0.170</td><td>MIT</td><td>3D Body, Molecule Lab</td></tr></table>
+<p>Their licence texts are in <code>THIRD_PARTY_LICENSES.txt</code>, which ships with the site.</p>
+<h3>Fonts</h3>
+<p>Red Hat Display and Red Hat Text, SIL Open Font License 1.1, copied from the @fontsource packages and served from the Reference Lab's own <code>fonts/</code> folder. No call goes to Google Fonts or any other outside server. Licence text: <code>fonts/OFL-LICENSE.txt</code>.</p>
+<h3>Build-only tools (not shipped)</h3>
+<p>esbuild (MIT) runs the build script. Node.js (MIT) runs it. Neither is sent to students.</p>
+<hr>
+<h2>From 3D Body (3d-viewer/ATTRIBUTION.md)</h2>
+<h3>Attribution for the 3D heart model</h3>
+<p>BoardBrain's heart viewer code (everything in <code>src/</code>, <code>demo/</code> and <code>pipeline/</code>) was written for BoardBrain and belongs to BoardBrain / MindMergeAI.</p>
+<p>The 3D shapes in <code>public/models/heart.glb</code> are adapted from two open sources. Both allow free use, including in a paid product, as long as the credit below is shown. Keep this credit visible on any page that shows the model (the viewer already prints a short version under the 3D stage).</p>
+<h3>1. Heart chambers, septum, valves and papillary muscles</h3>
+<p>Kristen Browne; Heidi Schlehlein. 2022. <i>3D Reference Organ for Heart, Male v1.2.</i> HuBMAP Human Reference Atlas. <a href="https://doi.org/10.48539/HBM373.VSTV.568" rel="noopener">https://doi.org/10.48539/HBM373.VSTV.568</a></p>
+<ul><li>Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">https://creativecommons.org/licenses/by/4.0/</a></li><li>Source file: <a href="https://github.com/hubmapconsortium/ccf-releases/blob/main/v1.2/models/VH_M_Heart.glb" rel="noopener">https://github.com/hubmapconsortium/ccf-releases/blob/main/v1.2/models/VH_M_Heart.glb</a></li><li>Built from Visible Human Male data provided by the U.S. National Library of Medicine.</li></ul>
+<h3>2. Aorta and its arch branches, pulmonary artery, pulmonary veins, superior and inferior vena cava, coronary arteries</h3>
+<p>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</p>
+<ul><li>Licence page (checked 18 Dec 2026; page dated 27 Feb 2025): <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" rel="noopener">https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html</a></li><li>Data used: BodyParts3D release 3.0 (2011-09-15), via the STL mirror at <a href="https://github.com/Kevin-Mattheus-Moerman/BodyParts3D" rel="noopener">https://github.com/Kevin-Mattheus-Moerman/BodyParts3D</a></li><li>Paper: Mitsuhashi N, et al. BodyParts3D: 3D structure database for anatomical concepts. Nucleic Acids Res. 2009;37:D782-5. <a href="https://doi.org/10.1093/nar/gkn613" rel="noopener">https://doi.org/10.1093/nar/gkn613</a></li></ul>
+<h3>What BoardBrain changed</h3>
+<p>Vessel shapes from BodyParts3D were scaled, rotated and moved to fit the HuBMAP heart; lung branches were cut away near the heart; the four papillary muscles were joined into one part; all parts were renamed, simplified to about a quarter of their triangles, and compressed with meshopt. Colours are BoardBrain's own.</p>
+<h3>Note on older licence text</h3>
+<p>Files from BodyParts3D release 3.0 carry an older licence line, &quot;CC Attribution-Share Alike 2.1 Japan&quot;. The licensor's current licence page says CC BY 4.0, and we follow that. If BoardBrain ever had to follow the older text, share-alike would apply only to the vessel shapes: we would keep <code>heart.glb</code> open under the same licence with this credit. BoardBrain's own code, design and notes would still be BoardBrain's.</p>
+<h3>Not used</h3>
+<p>Z-Anatomy (CC BY-SA 4.0) was not used, to keep the model free of share-alike terms. No shapes, textures or designs from Zygote Body, BioDigital, Complete Anatomy, Visible Body or any other paid app were used or copied.</p>
+<hr>
+<h3>Attribution for the 3D Body organs (added Dec 2026)</h3>
+<p>The 3D Body page adds lungs, digestive system, kidneys and urinary system, brain, eye, ear and skeleton. BoardBrain's code for all of these (everything in <code>src/body/</code>, <code>demo/</code>, <code>test/</code> and <code>pipeline/</code>) was written for BoardBrain and belongs to BoardBrain / MindMergeAI. Each organ's credit line is printed under its 3D stage.</p>
+<h3>BodyParts3D (CC BY 4.0)</h3>
+<p>Used for: <code>lungs.glb</code> (larynx, trachea, bronchi, lung lobes, diaphragm, ribs and costal cartilages, sternum), <code>gut.glb</code> (oesophagus to rectum, appendix, liver, gallbladder, pancreas), <code>urinary.glb</code> (kidneys, ureters, bladder, urethra, renal arteries and veins, adrenal glands, aorta and vena cava cropped to the abdomen), <code>brain.glb</code> (cerebral gyri grouped into lobes, cerebellum, brainstem, thalamus, hypothalamus, pituitary, corpus callosum, ventricles, optic nerves) and <code>skeleton.glb</code> (219 bones grouped into named bones, plus the right biceps and triceps).</p>
+<p>Credit: BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Licence page read 18 Dec 2026: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" rel="noopener">https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html</a> . Same release, mirror and paper as above.</p>
+<h3>HuBMAP Human Reference Atlas (CC BY 4.0)</h3>
+<ul><li><code>kidney.glb</code> (Inside the kidney): Kristen Browne; Heidi Schlehlein. <i>3D Reference Organ for Kidney, Male, Left v1.2.</i> HuBMAP. <a href="https://doi.org/10.48539/HBM562.JGPS.244" rel="noopener">https://doi.org/10.48539/HBM562.JGPS.244</a></li><li><code>eye.glb</code>: Kristen Browne; Heidi Schlehlein. <i>3D Reference Organ for Eye, Male, Left v1.2.</i> HuBMAP. <a href="https://doi.org/10.48539/HBM858.KCTG.666" rel="noopener">https://doi.org/10.48539/HBM858.KCTG.666</a></li><li>Licence for both (read in each organ's own record in github.com/hubmapconsortium/ccf-releases, v1.4/markdown/ref-organs): CC BY 4.0.</li></ul>
+<h3>Drawn in code by BoardBrain (no outside source)</h3>
+<p>The alveolus close-up, the nephron, the neuron, the optic nerve, the whole ear (outer, middle and inner ear), light rays, sound waves and every moving dot are built from simple shapes in BoardBrain's own code. They are drawn larger than life and the page says so.</p>
+<h3>What BoardBrain changed</h3>
+<p>Parts were chosen and grouped (for example gyri into lobes), renamed, centred, scaled, simplified to a fraction of their triangles and compressed with meshopt. Colours, notes, exam tips, animations and quizzes are BoardBrain's own.</p>
+<h3>Checked and not used</h3>
+<ul><li>The HuBMAP Allen Brain model is <b>not</b> CC BY. It is under the Allen Institute's terms of use, so the brain comes from BodyParts3D instead.</li><li>Z-Anatomy (CC BY-SA) is still not used.</li><li>Nothing from Zygote Body, BioDigital, Complete Anatomy, Visible Body or any other paid app was used or copied.</li></ul>
+<hr>
+<h2>From Molecule Lab (molecule-lab/ATTRIBUTION.md)</h2>
+<h3>Attribution and licences</h3>
+<h3>Our own work</h3>
+<p>All code in <code>src/</code>, <code>demo/</code>, <code>test/</code> and <code>pipeline/</code> was written for BoardBrain: the 3D engine, the 2D formula drawings, the VSEPR and bonding logic, the functional group list, the exam notes, the questions, answers and worked solutions. The molecule files in <code>public/molecules/</code> were made by our own pipeline from SMILES strings (plain-text chemical formulas, which are facts, not anyone's work) and from crystal and VSEPR shapes we built by hand. No code, models, drawings or questions were copied from another molecule viewer, website, textbook or past paper. BoardBrain owns it and may change, sell or self-host it freely.</p>
+<h3>Libraries shipped with the tool</h3>
+<table><tr><th>Library</th><th>Licence</th><th>Use</th></tr><tr><td>React, React DOM 18.3</td><td>MIT</td><td>the user interface</td></tr><tr><td>three.js 0.170</td><td>MIT</td><td>drawing the 3D scene (WebGL), OrbitControls for turning and zooming</td></tr></table>
+<p>All are free for commercial use. Keep their MIT licence notices (in <code>node_modules/react/LICENSE</code> and <code>node_modules/three/LICENSE</code>) with any copy you distribute.</p>
+<h3>Build-only tools (not shipped)</h3>
+<table><tr><th>Tool</th><th>Licence</th><th>Use</th></tr><tr><td>RDKit 2026.09</td><td>BSD 3-Clause</td><td>run once on our build machine to make 3D positions, 2D layouts, wedges, ring flags and chiral centres for the JSON files</td></tr><tr><td>TypeScript, esbuild, @types/*</td><td>Apache-2.0 / MIT</td><td>type checking and building</td></tr></table>
+<p>RDKit is not shipped to students. Its output (atom positions and layouts) is generated data, and the BSD licence allows commercial use either way.</p>
+<h3>Not used, on purpose</h3>
+<ul><li><b>MolView</b>: AGPL licence, so none of its code is used. A plain link to molview.org would be fine, but the lab does not need one.</li><li><b>PubChem</b> and other online databases: not called at run time, and no files were downloaded from them; every model is made by our own pipeline.</li><li><b>Jmol / JSmol</b>: LGPL, so not used.</li><li><b>3Dmol.js</b>: BSD, allowed, but not needed; our own three.js engine is lighter for phones.</li><li>Paid apps and commercial 3D molecule products: none of their models, designs or text were used.</li></ul>
+<h3>Fonts</h3>
+<p>The demo page loads Red Hat Display and Red Hat Text from Google Fonts (SIL Open Font License, free). To be fully self-hosted, remove the two <code>fonts.googleapis.com</code> lines in <code>demo/index.html</code>, or download the fonts to the server. The component itself uses whatever font the page uses.</p>
+<h3>Syllabus</h3>
+<p>Topic lists were read from the AKU-EB SSC and HSSC Chemistry syllabus documents. Only the topic names guided which models and questions to build; no text was copied.</p>
+<hr>
+<h2>From Circuit Lab (circuit-sim/ATTRIBUTION.md)</h2>
+<h3>Attribution and licences</h3>
+<h3>Our own work</h3>
+<p>All code in <code>src/</code>, <code>demo/</code> and <code>test/</code> was written for BoardBrain: the circuit solver, the board and part drawings, the questions, answers and worked solutions. No code, drawings or questions were copied from another simulator, website, textbook or past paper. BoardBrain owns it and may change, sell or self-host it freely.</p>
+<h3>Libraries shipped with the tool</h3>
+<table><tr><th>Library</th><th>Licence</th><th>Use</th></tr><tr><td>React, React DOM 18.3</td><td>MIT</td><td>the user interface</td></tr></table>
+<p>Both are free for commercial use. Keep their MIT licence notice (it is in <code>node_modules/react/LICENSE</code>) with any copy you distribute.</p>
+<p>Build-only tools (not shipped): TypeScript (Apache-2.0), esbuild (MIT), @types/react (MIT).</p>
+<h3>Not used, on purpose</h3>
+<ul><li><b>Falstad CircuitJS</b> is GPL-licensed. Using its code would force BoardBrain to publish its own code under the GPL, so none of it is used.</li><li><b>PhET</b> circuit simulations: the newer ones are for non-commercial use only, so they are not used.</li></ul>
+<h3>Fonts</h3>
+<p>The demo page loads Red Hat Display and Red Hat Text from Google Fonts (SIL Open Font License, free). To be fully self-hosted, remove the two <code>fonts.googleapis.com</code> lines in <code>demo/index.html</code>, or download the fonts to the server. The component itself uses whatever font the page uses.</p>
+<h3>Syllabus</h3>
+<p>Topic lists were read from the AKU-EB SSC and HSSC Physics syllabus documents. Only the topic names guided which questions to write; no text was copied.</p>
+<hr>
+<h2>From Graph Lab (graph-lab/ATTRIBUTION.md)</h2>
+<h3>Attribution and licences</h3>
+<h3>Our own work</h3>
+<p>All code in <code>src/</code>, <code>demo/</code> and <code>test/</code> was written for BoardBrain: the plotter, the maths and motion models, the scene drawings, the questions, answers and worked solutions. No code, drawings or questions were copied from another graphing tool, simulation, website, textbook or past paper. BoardBrain owns it and may change, sell or self-host it freely.</p>
+<h3>Libraries shipped with the tool</h3>
+<table><tr><th>Library</th><th>Licence</th><th>Use</th></tr><tr><td>React, React DOM 18.3</td><td>MIT</td><td>the user interface</td></tr></table>
+<p>Both are free for commercial use. Keep their MIT licence notice (it is in <code>node_modules/react/LICENSE</code>) with any copy you distribute.</p>
+<p>Build-only tools (not shipped): TypeScript (Apache-2.0), esbuild (MIT), @types/react (MIT).</p>
+<h3>Not used, on purpose</h3>
+<ul><li><b>GeoGebra</b>: its apps and embeds need a paid licence for commercial use, so none of it is used.</li><li><b>Desmos</b>: its graphing API needs an API key under Desmos's terms, so it is not used.</li><li><b>PhET</b> simulations: the newer ones are for non-commercial use only, so they are not used.</li><li>No chart or plotting library is used; the SVG plotter is our own.</li></ul>
+<h3>Fonts</h3>
+<p>The demo page loads Red Hat Display and Red Hat Text from Google Fonts (SIL Open Font License, free). To be fully self-hosted, remove the two <code>fonts.googleapis.com</code> lines in <code>demo/index.html</code>, or download the fonts to the server. The component itself uses whatever font the page uses.</p>
+<h3>Syllabus</h3>
+<p>Topic lists were read from the AKU-EB SSC and HSSC Maths and Physics syllabus documents. Only the topic names guided which tools and questions to build; no text was copied.</p>
+<hr>
+<h2>From Code Visualiser (code-visualiser/ATTRIBUTION.md)</h2>
+<h3>Attribution and licences</h3>
+<h3>Our own work</h3>
+<p>All code in <code>src/</code>, <code>demo/</code> and <code>test/</code> was written for BoardBrain: the lexer, both parsers, the interpreter for C, C++, JavaScript and Python, the step explanations, the memory and trace-table drawings, the 56 example programs, and the 12 questions with their answers, hints and worked solutions. No code, examples or questions were copied from another visualiser, website, textbook or past paper. BoardBrain owns it and may change, sell or self-host it freely.</p>
+<h3>Libraries shipped with the tool</h3>
+<table><tr><th>Library</th><th>Licence</th><th>Use</th></tr><tr><td>React, React DOM 18.3</td><td>MIT</td><td>the user interface</td></tr></table>
+<p>Both are free for commercial use. Keep their MIT licence notice (it is in <code>node_modules/react/LICENSE</code>) with any copy you distribute.</p>
+<p>Build and test tools (not shipped): TypeScript (Apache-2.0), esbuild (MIT), @types/react (MIT), jsdom (MIT, only for the optional click-through test).</p>
+<h3>Not used, on purpose</h3>
+<ul><li><b>Python Tutor</b> (pythontutor.com): it runs students' code on its own outside server, and BoardBrain would depend on someone else's terms and uptime, so none of it is used.</li><li><b>Skulpt, Brython, Pyodide</b>: free, but large downloads (Pyodide is several MB) and they do not give the step-by-step memory pictures, so our own small Python interpreter is used instead.</li><li><b>JSCPP</b> and other in-browser C/C++ interpreters: not maintained and missing parts the boards use, so not used.</li><li><b>CodeMirror, Monaco</b> code editors: free (MIT), but they would make the first load much heavier on phones; a plain text box with Tab support is enough for board-length programs.</li><li>No online compiler or code-running API (Judge0, Replit, etc.): no outside service, no running cost, no student code leaving our server.</li></ul>
+<h3>Fonts</h3>
+<p>The demo page loads Red Hat Display and Red Hat Text from Google Fonts (SIL Open Font License, free). Code uses the phone's or computer's own monospace font. To be fully self-hosted, remove the two <code>fonts.googleapis.com</code> lines in <code>demo/index.html</code>, or download the fonts to the server.</p>
+<h3>Syllabus</h3>
+<p>The languages and chapters were chosen from the AKU-EB SSC and HSSC Computer Science syllabus documents (2025), the Sindh board class 10 reduced syllabus and textbook contents, and a BIEK class 12 Computer Science model paper. Only topic names guided which examples and questions to write; no text was copied.</p><p>Full licence texts of the libraries and fonts: <a href="THIRD_PARTY_LICENSES.txt">THIRD_PARTY_LICENSES.txt</a>.</p></div></body></html>

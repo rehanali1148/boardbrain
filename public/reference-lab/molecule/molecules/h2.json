@@ -1,0 +1,1 @@
+{"id":"h2","name":"Hydrogen","kind":"molecule","alt":[],"formula":"H2","mass":2,"charge":0,"atoms":[["H",-0.37,0.0,0.0],["H",0.37,0.0,0.0]],"bonds":[[0,1,1]],"sigmaPi":[1,0],"d2s":{"xy":[[-0.5,0.0],[0.5,0.0]]},"facts":{"shape":"Linear","note":"One shared pair of electrons: a single covalent bond. Each H now has two electrons (a duplet)."}}

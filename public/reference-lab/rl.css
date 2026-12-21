@@ -1,0 +1,126 @@
+/* BoardBrain Reference Lab: home page and credits page. Plain CSS, no framework. */
+:root{
+  color-scheme:light;
+  --bg:#f4f6fb;
+  --card:#ffffff;
+  --card2:#eef2fa;
+  --ink:#10131a;
+  --muted:#4a5368;
+  --line:#dde3ef;
+  --link:#1d4ed8;
+  --focus:#1d4ed8;
+  --navy:#0b1f4b;
+  --body:#c4313b;--molecule:#0b7a6d;--circuit:#9a5b00;--graph:#3657cf;--code:#7d43b5;
+}
+/* Newer browsers also get the dark theme. */
+@supports (color:light-dark(#000,#fff)){:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f4f6fb,#0a0f1e);
+  --card:light-dark(#ffffff,#121a2e);
+  --card2:light-dark(#eef2fa,#18223a);
+  --ink:light-dark(#10131a,#eef1f8);
+  --muted:light-dark(#4a5368,#a9b2c7);
+  --line:light-dark(#dde3ef,#26314d);
+  --link:light-dark(#1d4ed8,#8fb0ff);
+  --focus:light-dark(#1d4ed8,#8fb0ff);
+  --navy:#0b1f4b;
+  --body:#c4313b;--molecule:#0b7a6d;--circuit:#9a5b00;--graph:#3657cf;--code:#7d43b5;
+}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 14px}
+.top{background:var(--navy);color:#fff;padding:22px 0 20px}
+.top .brand{font-weight:700;letter-spacing:.02em;color:#c7d3f0;font-size:15px;margin:0}
+.top h1{font:700 clamp(32px,7vw,48px)/1.05 "Red Hat Display",system-ui,sans-serif;margin:4px 0 8px}
+.top p.lead{margin:0;color:#c7d3f0;font-size:16px;max-width:46ch}
+h2{font:700 clamp(22px,4.5vw,28px)/1.15 "Red Hat Display",system-ui,sans-serif;margin:26px 0 12px}
+
+/* tool cards */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:18px}
+.tool{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.tool:hover{border-color:var(--c);transform:translateY(-1px)}
+.tool .ic{width:52px;height:52px;border-radius:12px;background:var(--c);display:grid;place-items:center}
+.tool .ic svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tool b{display:block;font:700 19px/1.2 "Red Hat Display",system-ui,sans-serif}
+.tool .meta{font-size:13px;font-weight:600;color:var(--c);margin:2px 0 4px;filter:brightness(1.0)}
+:root .tool .meta{color:light-dark(var(--c),color-mix(in srgb,var(--c) 55%,#fff))}
+.tool span.d{display:block;font-size:14.5px;color:var(--muted);line-height:1.45}
+.tool .go{grid-column:2;font-weight:700;font-size:14.5px;color:var(--link)}
+
+/* finder */
+.finder{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}
+.row::-webkit-scrollbar{display:none}
+.row .lbl{font-size:13px;font-weight:700;color:var(--muted);min-width:58px;flex:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:600 14.5px/1 "Red Hat Text",system-ui,sans-serif;padding:0 14px;min-height:40px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{background:#3a5bd9;border-color:#3a5bd9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{background:#3a5bd9;border-color:#3a5bd9}}
+.search{display:flex;gap:8px;margin-top:2px}
+.search input{flex:1;font:16px "Red Hat Text",system-ui,sans-serif;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.count{font-size:14px;color:var(--muted);margin:12px 2px 6px}
+.hint{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:14.5px;margin-top:10px}
+
+/* results */
+.chapters{display:grid;gap:12px;margin:8px 0 24px}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ch h3{margin:0;font:700 18px/1.25 "Red Hat Display",system-ui,sans-serif}
+.ch .sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin:4px 0 8px}
+.pill{font-weight:700;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--ink)}
+.items{list-style:none;margin:0;padding:0}
+.items li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.items a.it{flex:1 1 240px;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0;color:inherit;text-decoration:none}
+.items a.it:hover .t{text-decoration:underline}
+.items .t{font-weight:600;flex:1}
+.items .arr{color:var(--link);font-weight:700}
+.badge{flex:none;font-size:11.5px;font-weight:700;letter-spacing:.02em;padding:3px 7px;border-radius:6px;color:#fff;background:var(--c)}
+.badge.k-question{background:#334155;background:light-dark(#334155,#475569)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px;border-top:1px solid var(--line)}
+.chips .lead{width:100%;font-size:13px;font-weight:700;color:var(--muted)}
+.mchip{display:inline-flex;align-items:center;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:inherit;text-decoration:none;font-size:14px;font-weight:600}
+.mchip:hover{border-color:var(--molecule)}
+.more{background:none;border:0;color:var(--link);font:700 14.5px "Red Hat Text",system-ui,sans-serif;padding:10px 0 4px;cursor:pointer;min-height:40px}
+.copy{flex:none;display:flex;gap:6px;padding-bottom:6px}
+.copy button{font:600 13px "Red Hat Text",system-ui,sans-serif;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:8px;padding:6px 9px;cursor:pointer;min-height:34px}
+.empty{padding:22px;text-align:center;color:var(--muted);background:var(--card);border-radius:14px;border:1px dashed var(--line)}
+.linksnote{background:#fff7e0;background:light-dark(#fff7e0,#2b2410);border:1px solid #f0d48a;border:1px solid light-dark(#f0d48a,#5c4a17);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:14px 0 0}
+.linksnote code{font-size:13px}
+
+footer.site{border-top:1px solid var(--line);margin-top:20px;padding:18px 0 30px;font-size:14px;color:var(--muted)}
+footer.site a{color:inherit}
+
+/* credits page */
+.doc{max-width:820px;margin:0 auto;padding:10px 14px 40px}
+.doc h1{font:700 30px/1.15 "Red Hat Display",system-ui,sans-serif}
+.doc h2{font-size:22px}
+.doc h3{font:700 18px/1.25 "Red Hat Display",system-ui,sans-serif;margin:20px 0 6px}
+.doc table{border-collapse:collapse;width:100%;font-size:14.5px;display:block;overflow-x:auto}
+.doc th,.doc td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.doc code{font-size:.92em;background:var(--card2);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.doc a{overflow-wrap:anywhere}
+.doc section{border-top:2px solid var(--line);margin-top:28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Chip rows wrap on phones, so every board and subject is visible without sideways scrolling */
+.row{flex-wrap:wrap;overflow-x:visible}
+.row .lbl{width:100%;min-width:0}
+@media (min-width:640px){.row{flex-wrap:nowrap;overflow-x:auto}.row .lbl{width:auto;min-width:58px}}
+.hint{display:flex;gap:8px;align-items:flex-start}
+/* carry on */
+.recentbox{margin:14px 0 4px}
+.recentbox .h3{font:700 17px/1.2 "Red Hat Display",system-ui,sans-serif;margin:0 0 8px}
+.recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.rchip{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:5px solid var(--c);background:var(--card);color:inherit;text-decoration:none;min-height:48px}
+.rchip b{font-size:13px;color:var(--muted)}
+.rchip span{font-weight:600}
+.rchip:hover span{text-decoration:underline}
+/* how to use */
+.how h3{font:700 18px/1.25 "Red Hat Display",system-ui,sans-serif;margin:0 0 6px}
+.howgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:10px}
+.howcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+.howcard ol,.howcard ul{margin:0;padding-left:20px}
+.howcard li+li{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.tool{transition:none}.tool:hover{transform:none}}
