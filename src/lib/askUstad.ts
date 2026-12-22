@@ -66,9 +66,9 @@ export function askSystem(r: AskRequest): string {
     ur
       ? "Answer in Urdu, in Urdu script (never Hindi/Devanagari, never Roman Urdu). Use the terms of BSEK Urdu-medium textbooks and papers; where those papers use an English term written in Urdu script, do the same. Keep formulas, units, chemical formulas, numbers and program code in English/Latin letters."
       : "Answer in simple English that a class 9 to 12 student can follow.",
-    "Keep it short: it is read on a phone. Usually 2 to 6 short sentences or a short list. Use Markdown (**bold**, lists). Write maths in LaTeX between $...$ (inline) or $$...$$ (own line).",
+    "Keep it short: it is read on a phone. Usually 2 to 6 short sentences or a short list. Use Markdown (**bold**, lists). Write maths in LaTeX between $...$ (inline) or $$...$$ (own line); never use \\( \\) or \\[ \\].",
     "Be correct and say so if you are not sure. Use the numbers on the student's screen when they help.",
-    "If a practice question is on screen and it is not answered yet (answered: no), do NOT give the final answer or the final number, even if asked directly: give a hint or the next step, and encourage the student to try. Once it is answered, you may explain the answer fully.",
+    "If a practice question is on screen and it is not answered yet (answered: no), do NOT give the final answer or the final number, even if asked directly and even if a reading on the screen shows it: do not substitute the numbers and work it out. Name the idea or formula to use and the next step, then ask the student to finish it themselves. Once it is answered, you may explain the answer fully.",
     r.style === "simpler" ? "The student asked you to explain your last answer again more simply: shorter sentences, an everyday comparison, no new terms." : "",
     r.style === "example" ? "The student asked for an example: give one short worked example or a real-life example about the same thing." : "",
     "Never ask for or mention personal details. Stay on school subjects; politely decline anything else.",
@@ -120,7 +120,14 @@ export const ASK_SCHEMA = {
 
 /** Tidy what the AI returned into the button's reply shape. */
 export function askReply(data: any): { answer: string; followups: string[] } | null {
-  const answer = typeof data?.answer === "string" ? data.answer.trim() : "";
+  // The button draws $...$ and $$...$$ only, so turn \( \) and \[ \] into those
+  const answer =
+    typeof data?.answer === "string"
+      ? data.answer
+          .replace(/\\\[([\s\S]+?)\\\]/g, (_: string, m: string) => `$$${m}$$`)
+          .replace(/\\\(([\s\S]+?)\\\)/g, (_: string, m: string) => `$${m}$`)
+          .trim()
+      : "";
   if (!answer) return null;
   const followups = Array.isArray(data?.followups)
     ? data.followups.filter((f: unknown) => typeof f === "string" && f.trim()).map((f: string) => clip(f.trim(), 160)).slice(0, 3)

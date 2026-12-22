@@ -54,4 +54,5 @@ test("history starts with a student turn and keeps at most 6", () => {
 test("reply shape", () => {
   assert.equal(askReply({ answer: "  " }), null);
   assert.deepEqual(askReply({ answer: "Hi", followups: ["a", 3, "b", "c", "d"] }), { answer: "Hi", followups: ["a", "b", "c"] });
+  assert.equal(askReply({ answer: "So \\[I = V/R\\] and \\(V = IR\\)." })!.answer, "So $$I = V/R$$ and $V = IR$.");
 });
