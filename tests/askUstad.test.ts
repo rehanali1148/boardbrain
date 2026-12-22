@@ -25,12 +25,14 @@ test("an unanswered practice question never passes its answer or steps to the AI
   assert.ok(!prompt.includes("Correct answer"));
   assert.ok(!prompt.includes("Worked solution"));
   assert.match(askSystem(r), /do NOT give the final answer/);
+  assert.match(prompt, /REMINDER: the practice question is NOT answered yet/);
 });
 
 test("once answered, the answer and steps are passed on", () => {
   const r = cleanAsk({ ...circuit, context: { ...circuit.context, question: { ...circuit.context.question, answered: true } } });
   assert.equal(r.context.question.answer, "2 A");
   assert.deepEqual(r.context.question.steps, ["I = V/R", "= 2 A"]);
+  assert.ok(!askTurns(r).at(-1)!.text.includes("REMINDER"));
 });
 
 test("Urdu requests ask for Urdu script; bad input is refused or trimmed", () => {

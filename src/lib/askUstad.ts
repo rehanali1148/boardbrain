@@ -99,7 +99,11 @@ function screenText(ctx: Record<string, any>): string {
 }
 
 export function askUserText(r: AskRequest): string {
-  return `WHAT IS ON THE STUDENT'S SCREEN\n${screenText(r.context)}\n\nSTUDENT'S QUESTION\n${r.question}`;
+  const guard =
+    r.context.question && !r.context.question.answered
+      ? "\n\nREMINDER: the practice question is NOT answered yet. Give only a hint or the next step. Do not put the numbers into the formula and do not state the final value, even if the question or a reading mentions it."
+      : "";
+  return `WHAT IS ON THE STUDENT'S SCREEN\n${screenText(r.context)}\n\nSTUDENT'S QUESTION\n${r.question}${guard}`;
 }
 
 /** Conversation for aiJSON: earlier turns, then the screen + question as the last user turn. */
